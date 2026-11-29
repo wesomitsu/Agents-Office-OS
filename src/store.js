@@ -216,6 +216,14 @@ export function createStore(path, { backups = 7, today = () => new Date().toISOS
       return t;
     },
 
+    // Before a finished task is redone, keep its answer so it isn't lost (the 5 most recent).
+    keepPrevious(id) {
+      const t = state.tasks.find((x) => x.id === id);
+      if (!t || t.status !== 'done' || !t.output) return;
+      t.previous = [{ output: t.output, finishedAt: t.finishedAt ?? '' }, ...(t.previous ?? [])].slice(0, 5);
+      save();
+    },
+
     // Adds token counts from one model call to the task's running total.
     addUsage(id, usage) {
       const t = state.tasks.find((x) => x.id === id);

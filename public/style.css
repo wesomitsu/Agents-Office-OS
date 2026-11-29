@@ -199,3 +199,6 @@ pre { white-space: pre-wrap; background: var(--bg); border: 1px solid var(--line
 @keyframes sun { 50% { left: 80%; } }
 @keyframes in { from { opacity: 0; transform: translateY(6px); } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+#output-previous { margin-top: 8px; }
+#output-previous summary { cursor: pointer; color: var(--muted); }
+#output-previous .output { margin-top: 6px; }

@@ -333,3 +333,26 @@ test('a failed task does not hand off', async () => {
   await runner.run(t.id);
   assert.equal(s.tasks().length, 1);
 });
+
+test('redoing a finished task keeps the earlier answers (newest first, at most 5)', async () => {
+  const s = store();
+  const t = s.addTask({ title: 'Slogan', agentId: 'marketing' });
+  let n = 0;
+  const runner = createRunner(s, { complete: async () => ({ text: `Answer ${++n}`, usage: { input: 1, output: 1 } }) });
+  for (let i = 0; i < 7; i++) await runner.run(t.id);
+  const done = s.task(t.id);
+  assert.equal(done.output, 'Answer 7');
+  assert.deepEqual(done.previous.map((p) => p.output), ['Answer 6', 'Answer 5', 'Answer 4', 'Answer 3', 'Answer 2']);
+  assert.ok(done.previous[0].finishedAt);
+});
+
+test('retrying a failed task keeps nothing extra', async () => {
+  const s = store();
+  const t = s.addTask({ title: 'Slogan', agentId: 'marketing' });
+  let fail = true;
+  const runner = createRunner(s, { complete: async () => { if (fail) throw new Error('down'); return { text: 'ok' }; } });
+  await runner.run(t.id);
+  fail = false;
+  await runner.run(t.id);
+  assert.equal(s.task(t.id).previous, undefined);
+});

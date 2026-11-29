@@ -105,6 +105,7 @@ export function createRunner(store, { complete: call = complete, company = {}, n
       if (broke) return store.updateTask(taskId, { status: 'failed', error: broke, finishedAt: new Date().toISOString() });
 
       running.add(taskId);
+      store.keepPrevious(taskId);
       store.updateTask(taskId, { status: 'working', error: '', startedAt: new Date().toISOString(), finishedAt: '' });
       try {
         const { system, prompt } = buildPrompt(agent, task, typeof company === 'function' ? company() : company);
