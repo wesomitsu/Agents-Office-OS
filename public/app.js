@@ -233,6 +233,13 @@ document.addEventListener('click', async (e) => {
         .map((m) => (m.role === 'user' ? `<div class="you">You: ${esc(m.content)}</div>` : renderMarkdown(m.content)))
         .join('<hr>');
       $('#output-body').dataset.id = task.id;
+      const prev = task.previous ?? [];
+      $('#output-previous').hidden = !prev.length;
+      $('#output-previous').open = false;
+      $('#output-previous summary').textContent = `Earlier answers (${prev.length})`;
+      $('#output-previous .output').innerHTML = prev
+        .map((p) => `<div class="you">${p.finishedAt ? esc(new Date(p.finishedAt).toLocaleString()) : 'Earlier'}</div>${renderMarkdown(p.output)}`)
+        .join('<hr>');
       showRating(task.rating);
       $('#reply-text').value = '';
       $('#handoff-note').value = '';
