@@ -149,7 +149,7 @@ test('exports tasks as CSV and neutralises formulas', async () => {
     assert.match(res.headers.get('content-disposition'), /agents-office-tasks\.csv/);
     const text = (await res.text()).replace(/^﻿/, '');
     const lines = text.split('\r\n');
-    assert.equal(lines[0], 'title,agent,role,status,priority,due,created,finished,tokens,details,result,error');
+    assert.equal(lines[0], 'title,agent,role,status,priority,due,created,finished,tokens,details,result,error,cost_usd');
     assert.ok(lines[1].startsWith(`"'=HYPERLINK(""http://x"")",Sage,Support,todo,normal`), lines[1]);
     assert.ok(text.includes('"line1\nline2, ""quoted"""'));
   });
