@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { existsSync, mkdtempSync, readdirSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { createStore } from '../src/store.js';
+import { costOf, createStore } from '../src/store.js';
 
 const tmpFile = () => join(mkdtempSync(join(tmpdir(), 'office-')), 'data', 'office.json');
 
@@ -145,4 +145,9 @@ test('tasks left working by a restart are marked failed on load', () => {
   const after = createStore(file).task(t.id);
   assert.equal(after.status, 'failed');
   assert.match(after.error, /Interrupted/);
+});
+
+test('costOf estimates one usage at an agent\'s prices', () => {
+  assert.equal(costOf({ priceIn: '3', priceOut: '15' }, { input: 1000, output: 2000 }), 0.033);
+  assert.equal(costOf({ priceIn: '', priceOut: '' }, { input: 1000, output: 2000 }), null);
 });

@@ -33,6 +33,13 @@ function checkModel(model) {
   return m;
 }
 
+// Estimated US dollars for some token usage at an agent's prices ($ per 1M tokens);
+// null when the agent has no prices.
+export function costOf(agent, usage) {
+  if (!agent?.priceIn && !agent?.priceOut) return null;
+  return Math.round((((usage?.input ?? 0) * Number(agent.priceIn || 0) + (usage?.output ?? 0) * Number(agent.priceOut || 0)) / 1e6) * 10000) / 10000;
+}
+
 // Keeps the office (agents + tasks) in one JSON file. API keys are never stored here.
 // backups: how many daily copies to keep in a backups/ folder next to the file (0 = off).
 export function createStore(path, { backups = 7, today = () => new Date().toISOString().slice(0, 10) } = {}) {
@@ -296,7 +303,7 @@ export function createStore(path, { backups = 7, today = () => new Date().toISOS
       }
       for (const a of state.agents) {
         const s = out[a.id];
-        if (a.priceIn || a.priceOut) s.cost = Math.round(((s.tokensIn * Number(a.priceIn || 0) + s.tokensOut * Number(a.priceOut || 0)) / 1e6) * 10000) / 10000;
+        s.cost = costOf(a, { input: s.tokensIn, output: s.tokensOut });
       }
       for (const [id, list] of Object.entries(totals)) out[id].avgSeconds = Math.round((list.reduce((a, b) => a + b, 0) / list.length) * 10) / 10;
       return out;

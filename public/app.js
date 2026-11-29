@@ -145,6 +145,12 @@ function dueLabel(t) {
   return `<div class="due${late ? ' late' : ''}">${late ? 'Overdue · ' : 'Due '}${esc(when)}</div>`;
 }
 const fmtTokens = (n) => (n >= 1000 ? `${(n / 1000).toFixed(1)}k` : String(n));
+// Estimated cost of one task at its agent's prices ($ per 1M tokens), e.g. " · ~$0.03".
+function taskCost(a, usage) {
+  if (!a?.priceIn && !a?.priceOut) return '';
+  const c = (usage.input * Number(a.priceIn || 0) + usage.output * Number(a.priceOut || 0)) / 1e6;
+  return ` · ~$${c > 0 && c < 0.01 ? '<0.01' : c.toFixed(2)}`;
+}
 
 function card(t) {
   const a = office.agents.find((x) => x.id === t.agentId);
@@ -159,7 +165,7 @@ function card(t) {
     <div class="title">${esc(t.title)}</div>
     ${t.tags?.length ? `<div class="tags">${t.tags.map((x) => `<button class="tag-chip" data-tag="${esc(x)}">#${esc(x)}</button>`).join('')}</div>` : ''}
     ${dueLabel(t)}${t.model ? `<div class="due">Model: ${esc(t.model)}</div>` : ''}${t.repeat ? `<div class="due">↻ Repeats ${esc(t.repeat)}</div>` : ''}${t.then && t.status !== 'done' ? `<div class="due">→ Then to ${esc(office.agents.find((a) => a.id === t.then)?.name ?? 'a removed agent')}</div>` : ''}${t.autoStart === 'true' && t.status === 'todo' ? '<div class="due">⏰ Starts on its due date</div>' : ''}
-    ${t.usage && t.usage.input + t.usage.output ? `<div class="tokens">${fmtTokens(t.usage.input + t.usage.output)} tokens</div>` : ''}
+    ${t.usage && t.usage.input + t.usage.output ? `<div class="tokens">${fmtTokens(t.usage.input + t.usage.output)} tokens${taskCost(a, t.usage)}</div>` : ''}
     ${t.error ? `<div class="err">${esc(t.error)}</div>` : ''}
     <div class="buttons">${buttons}<button class="btn small" data-dup="${t.id}" title="Make a copy to edit">⧉</button>${t.status !== 'working' ? `<button class="btn small" data-delete="${t.id}" title="Delete">✕</button>` : ''}</div>
   </div>`;

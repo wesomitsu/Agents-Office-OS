@@ -7,7 +7,7 @@ import { AGENT_TEMPLATES } from './defaults.js';
 import { createNotifier } from './notify.js';
 import { providerStatus } from './providers.js';
 import { buildPrompt, createRunner } from './runner.js';
-import { createStore } from './store.js';
+import { costOf, createStore } from './store.js';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const PUBLIC = join(root, 'public');
@@ -239,11 +239,11 @@ export function tasksCsv(store) {
     if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`;
     return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
   };
-  const head = ['title', 'agent', 'role', 'status', 'priority', 'due', 'created', 'finished', 'tokens', 'details', 'result', 'error'];
+  const head = ['title', 'agent', 'role', 'status', 'priority', 'due', 'created', 'finished', 'tokens', 'details', 'result', 'error', 'cost_usd'];
   const rows = store.tasks().map((t) => {
     const a = store.agent(t.agentId);
     return [t.title, a?.name ?? '', a?.role ?? '', t.status, t.priority ?? '', t.due ?? '', t.createdAt, t.finishedAt ?? '',
-      (t.usage?.input ?? 0) + (t.usage?.output ?? 0), t.details, t.output, t.error];
+      (t.usage?.input ?? 0) + (t.usage?.output ?? 0), t.details, t.output, t.error, t.usage ? costOf(a, t.usage) : ''];
   });
   return '\ufeff' + [head, ...rows].map((r) => r.map(cell).join(',')).join('\r\n') + '\r\n';
 }
