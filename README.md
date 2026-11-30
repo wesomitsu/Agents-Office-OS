@@ -28,6 +28,7 @@ them work, and read what they hand back.
 - **Ask everyone**: pick "📢 Everyone on duty" to give the same task to every agent and compare their answers
 - **Repeating tasks**: set a task to repeat daily, on weekdays, weekly or monthly and the next one is queued when it's done
 - **Start on the due date**: tick "Start automatically on the due date" and the task starts by itself once that day comes (checked every minute while the office is open); with a repeat, every copy does the same, so a daily digest runs hands-free
+- **Links to results**: 🔗 Link in a result copies an address (`/#task=<id>`) that opens that result, to bookmark or send to a teammate
 - **Earlier answers**: ↻ Redo keeps the previous result; the 5 most recent are under "Earlier answers" in the result view, so a worse redo never loses a good answer
 - **Ratings**: 👍 or 👎 a result; each desk shows the totals, so you can see which agent (or model) works best
 - **Tab badge**: while you're in another tab, the tab title counts tasks that finished or failed, e.g. `(2) Agents Office OS`, until you look
@@ -134,7 +135,8 @@ the starting values.
 
 Set `NOTIFY_WEBHOOK_URL` to a Slack or Discord incoming-webhook URL and the
 office posts a message (with a preview of the result) whenever a task finishes
-or fails.
+or fails. Set `OFFICE_URL` (the address you open the office at) and each
+message ends with a link that opens that task's result.
 
 Set `COMPANY_NAME` and `COMPANY_ABOUT` in `.env` and every agent knows who they
 work for.

@@ -42,3 +42,12 @@ test('a failing webhook never throws', async () => {
   await notify({ status: 'done', title: 't', output: '' }, agent);
   assert.match(warnings[0], /offline/);
 });
+
+test('links to the task when OFFICE_URL is set', async () => {
+  const { calls, fetch } = capture();
+  const env = { NOTIFY_WEBHOOK_URL: 'https://discord.com/api/webhooks/1/abc', OFFICE_URL: 'https://office.example.com/' };
+  await createNotifier({ env, fetch })({ id: 'abc-1', status: 'done', title: 'Post', output: 'x'.repeat(3000) }, agent);
+  const text = calls[0].body.content;
+  assert.ok(text.length <= 1990);
+  assert.ok(text.endsWith('\n\nhttps://office.example.com/#task=abc-1'));
+});

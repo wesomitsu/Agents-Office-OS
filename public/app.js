@@ -171,6 +171,36 @@ function card(t) {
   </div>`;
 }
 
+// Shows a finished task's result. Its address (#task=<id>) can be shared or bookmarked.
+function openResult(id) {
+  const task = office.tasks.find((x) => x.id === id && x.status === 'done');
+  if (!task) return;
+  $('#output-title').textContent = task.title;
+  const turns = task.thread?.length > 2 ? task.thread.slice(1) : [{ role: 'assistant', content: task.output }];
+  $('#output-body').innerHTML = turns
+    .map((m) => (m.role === 'user' ? `<div class="you">You: ${esc(m.content)}</div>` : renderMarkdown(m.content)))
+    .join('<hr>');
+  $('#output-body').dataset.id = task.id;
+  const prev = task.previous ?? [];
+  $('#output-previous').hidden = !prev.length;
+  $('#output-previous').open = false;
+  $('#output-previous summary').textContent = `Earlier answers (${prev.length})`;
+  $('#output-previous .output').innerHTML = prev
+    .map((p) => `<div class="you">${p.finishedAt ? esc(new Date(p.finishedAt).toLocaleString()) : 'Earlier'}</div>${renderMarkdown(p.output)}`)
+    .join('<hr>');
+  showRating(task.rating);
+  $('#reply-text').value = '';
+  $('#handoff-note').value = '';
+  $('#handoff-agent').innerHTML = office.agents
+    .filter((a) => a.id !== task.agentId)
+    .map((a) => `<option value="${esc(a.id)}">${esc(a.emoji)} ${esc(a.name)} · ${esc(a.role)}</option>`)
+    .join('');
+  $('#output-body').dataset.raw = task.output;
+  $('#output-body').dataset.title = task.title;
+  if (location.hash !== `#task=${id}`) history.replaceState(null, '', `#task=${id}`);
+  $('#output-dialog').showModal();
+}
+
 function openAgent(agent) {
   editingAgent = agent;
   const f = $('#agent-form');
@@ -231,32 +261,7 @@ document.addEventListener('click', async (e) => {
       await api('DELETE', `/api/tasks/${t.dataset.delete}`);
       showUndo(gone);
     }
-    if (t.dataset.view) {
-      const task = office.tasks.find((x) => x.id === t.dataset.view);
-      $('#output-title').textContent = task.title;
-      const turns = task.thread?.length > 2 ? task.thread.slice(1) : [{ role: 'assistant', content: task.output }];
-      $('#output-body').innerHTML = turns
-        .map((m) => (m.role === 'user' ? `<div class="you">You: ${esc(m.content)}</div>` : renderMarkdown(m.content)))
-        .join('<hr>');
-      $('#output-body').dataset.id = task.id;
-      const prev = task.previous ?? [];
-      $('#output-previous').hidden = !prev.length;
-      $('#output-previous').open = false;
-      $('#output-previous summary').textContent = `Earlier answers (${prev.length})`;
-      $('#output-previous .output').innerHTML = prev
-        .map((p) => `<div class="you">${p.finishedAt ? esc(new Date(p.finishedAt).toLocaleString()) : 'Earlier'}</div>${renderMarkdown(p.output)}`)
-        .join('<hr>');
-      showRating(task.rating);
-      $('#reply-text').value = '';
-      $('#handoff-note').value = '';
-      $('#handoff-agent').innerHTML = office.agents
-        .filter((a) => a.id !== task.agentId)
-        .map((a) => `<option value="${esc(a.id)}">${esc(a.emoji)} ${esc(a.name)} · ${esc(a.role)}</option>`)
-        .join('');
-      $('#output-body').dataset.raw = task.output;
-      $('#output-body').dataset.title = task.title;
-      return $('#output-dialog').showModal();
-    }
+    if (t.dataset.view) return openResult(t.dataset.view);
     await refresh();
   } catch (err) {
     alert(err.message);
@@ -539,6 +544,7 @@ $('#handoff-btn').addEventListener('click', async () => {
 });
 
 $('#output-dialog').addEventListener('close', async () => {
+  if (location.hash.startsWith('#task=')) history.replaceState(null, '', location.pathname + location.search);
   const message = $('#reply-text').value.trim();
   if ($('#output-dialog').returnValue !== 'reply' || !message) return;
   try {
@@ -549,6 +555,14 @@ $('#output-dialog').addEventListener('close', async () => {
   }
 });
 
+$('#copy-link').addEventListener('click', () => navigator.clipboard?.writeText(location.href));
+// Opens the result a #task=<id> link points to (on load and when the hash changes).
+const openFromHash = () => {
+  const id = location.hash.match(/^#task=([\w-]+)$/)?.[1];
+  if (id && !$('#output-dialog').open) openResult(id);
+};
+addEventListener('hashchange', openFromHash);
+
 $('#copy-output').addEventListener('click', () => navigator.clipboard?.writeText($('#output-body').dataset.raw ?? ''));
 
 const tick = () => ($('#clock').textContent = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
@@ -556,4 +570,4 @@ tick();
 setInterval(tick, 10_000);
 // Poll so finished work shows up without a reload.
 setInterval(() => refresh().catch(() => {}), 2000);
-refresh().catch((err) => ($('#desks').textContent = `Can't reach the office server: ${err.message}`));
+refresh().then(openFromHash, (err) => ($('#desks').textContent = `Can't reach the office server: ${err.message}`));
