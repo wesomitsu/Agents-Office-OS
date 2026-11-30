@@ -57,7 +57,8 @@
     <form method="dialog" id="task-form">
       <h3>New task</h3>
       <label>Title<input name="title" required placeholder="Write a launch post for our new feature"></label>
-      <label>Details<textarea name="details" rows="4" placeholder="Anything the agent should know"></textarea></label>
+      <label>Details<textarea name="details" rows="4" placeholder="Anything the agent should know (or drop a text file here)"></textarea></label>
+      <div><label class="btn small" title="Add the contents of text files (a log, a ticket export, a page's HTML) to Details">📎 Add text files<input type="file" id="task-file" multiple hidden accept="text/*,.md,.csv,.tsv,.json,.yaml,.yml,.xml,.log,.js,.ts,.py,.html,.css,.sql"></label></div>
       <div class="row">
         <label>Assign to<select name="agentId" id="task-agent"></select></label>
         <label class="small-select">Priority<select name="priority"><option value="high">🔴 High</option><option value="normal" selected>Normal</option><option value="low">Low</option></select></label>
