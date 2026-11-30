@@ -360,3 +360,20 @@ test('GET /api/office totals the estimated spend of agents with prices', async (
     assert.equal((await api('GET', '/api/office')).data.spend, 0.08);
   });
 });
+
+test('GET /api/tasks/:id returns one task with its status and cost', async () => {
+  await withServer(async (api) => {
+    await api('PATCH', '/api/agents/support', { priceIn: '3', priceOut: '15' });
+    const { data } = await api('POST', '/api/tasks', { title: 'Write FAQ', agentId: 'support' });
+    assert.equal((await api('GET', `/api/tasks/${data.id}`)).data.status, 'todo');
+    await api('POST', `/api/tasks/${data.id}/run`);
+    await new Promise((r) => setTimeout(r, 20));
+    const { status, data: task } = await api('GET', `/api/tasks/${data.id}`);
+    assert.equal(status, 200);
+    assert.equal(task.status, 'done');
+    assert.equal(task.output, 'All done');
+    assert.equal(task.waiting, false);
+    assert.equal(task.cost, 0.0003);
+    assert.equal((await api('GET', '/api/tasks/nope')).status, 404);
+  });
+});
