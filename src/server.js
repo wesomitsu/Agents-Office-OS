@@ -46,6 +46,16 @@ export function createApp({ store, runner, env = process.env }) {
     ],
     ['DELETE', /^\/api\/agents\/([\w-]+)$/, ([id]) => (store.removeAgent(id) ? { ok: true } : null)],
     ['POST', /^\/api\/tasks$/, (_, body) => [201, store.addTask(body)]],
+    [
+      'GET',
+      /^\/api\/tasks\/([\w-]+)$/,
+      ([id]) => {
+        // One task, for scripts that create a task and wait for its result.
+        const task = store.task(id);
+        if (!task) return null;
+        return { ...task, waiting: runner.waitingIds?.().includes(id) ?? false, cost: task.usage ? costOf(store.agent(task.agentId), task.usage) : null };
+      },
+    ],
     ['PATCH', /^\/api\/tasks\/([\w-]+)$/, ([id], body) => store.updateTask(id, body)],
     [
       'POST',
