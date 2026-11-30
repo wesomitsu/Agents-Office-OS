@@ -1,3 +1,4 @@
+import { appendFile } from './files.js';
 import { renderMarkdown } from './markdown.js';
 
 const $ = (s, el = document) => el.querySelector(s);
@@ -23,6 +24,28 @@ function openTaskForm(task) {
     f.elements.autoStart.checked = task.autoStart === 'true';
   }
 }
+// Text files (a log, a ticket export, a page's HTML) go into Details, each under
+// its own name, so the agent sees their contents. Binary files are refused.
+async function addFiles(files) {
+  const box = $('#task-form').elements.details;
+  for (const file of files) {
+    if (file.size > 200_000) return alert(`${file.name} is too big (at most 200 KB per file).`);
+    const next = appendFile(box.value, file.name, await file.text());
+    if (next === null) return alert(`${file.name} isn't a text file.`);
+    box.value = next;
+  }
+}
+$('#task-file').addEventListener('change', async (e) => {
+  await addFiles(e.target.files);
+  e.target.value = '';
+});
+$('#task-form').elements.details.addEventListener('dragover', (e) => e.preventDefault());
+$('#task-form').elements.details.addEventListener('drop', (e) => {
+  if (!e.dataTransfer.files.length) return;
+  e.preventDefault();
+  addFiles(e.dataTransfer.files);
+});
+
 let lastJson = '';
 // The board's filter and search survive a reload (kept in this browser only).
 const saved = (() => { try { return JSON.parse(localStorage.getItem('board') ?? '{}'); } catch { return {}; } })();

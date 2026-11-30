@@ -24,6 +24,7 @@ them work, and read what they hand back.
 - **Tags**: label tasks (`launch`, `q4`...) and click a tag to see every task with it
 - **Prompt preview**: 👁 on a waiting task shows exactly what the agent will be sent
 - **Per-task model**: use a stronger (or cheaper) model for one task without changing the agent
+- **Text files**: 📎 in the task form (or dropping files on Details) adds text files, like a log, a ticket export or a page's HTML, to the task's details, each under its file name
 - **Task lists**: tick "One task per line" and each line of Details becomes its own task (e.g. one support reply per ticket)
 - **Ask everyone**: pick "📢 Everyone on duty" to give the same task to every agent and compare their answers
 - **Repeating tasks**: set a task to repeat daily, on weekdays, weekly or monthly and the next one is queued when it's done
