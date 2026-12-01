@@ -395,3 +395,22 @@ test('POST /api/tasks with run: true starts the task right away', async () => {
     assert.equal((await api('GET', '/api/office')).data.tasks.length, 1);
   });
 });
+
+test('GET /api/tasks/:id?wait= answers once the task has finished', async () => {
+  const store = createStore(join(mkdtempSync(join(tmpdir(), 'office-')), 'office.json'));
+  const runner = createRunner(store, { complete: () => new Promise((r) => setTimeout(() => r({ text: 'Slow answer', usage: { input: 1, output: 1 } }), 300)) });
+  const server = createServer(createApp({ store, runner, env: {} }));
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  try {
+    const t = store.addTask({ title: 'Slow', agentId: 'support' });
+    runner.run(t.id).catch(() => {});
+    assert.equal((await (await fetch(`${base}/api/tasks/${t.id}`)).json()).status, 'working');
+    const waited = await (await fetch(`${base}/api/tasks/${t.id}?wait=5`)).json();
+    assert.equal(waited.status, 'done');
+    assert.equal(waited.output, 'Slow answer');
+    assert.equal((await fetch(`${base}/api/tasks/nope?wait=1`)).status, 404);
+  } finally {
+    server.close();
+  }
+});
