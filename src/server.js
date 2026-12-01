@@ -60,8 +60,11 @@ export function createApp({ store, runner, env = process.env }) {
     [
       'GET',
       /^\/api\/tasks\/([\w-]+)$/,
-      ([id]) => {
+      async ([id], _, url) => {
         // One task, for scripts that create a task and wait for its result.
+        // ?wait=N holds the answer up to N seconds (at most 60) while it runs.
+        const until = Date.now() + Math.min(Number(url.searchParams.get('wait')) || 0, 60) * 1000;
+        while (runner.isRunning(id) && Date.now() < until) await new Promise((r) => setTimeout(r, 200));
         const task = store.task(id);
         if (!task) return null;
         return { ...task, waiting: runner.waitingIds?.().includes(id) ?? false, cost: task.usage ? costOf(store.agent(task.agentId), task.usage) : null };
@@ -207,7 +210,7 @@ export function createApp({ store, runner, env = process.env }) {
           const m = url.pathname.match(pattern);
           if (!m || req.method !== method) continue;
           const body = ['POST', 'PATCH', 'PUT'].includes(method) ? await readJson(req) : {};
-          let result = await fn(m.slice(1), body);
+          let result = await fn(m.slice(1), body, url);
           let status = 200;
           if (Array.isArray(result)) [status, result] = result;
           if (result === null) return send(res, 404, { error: 'not found' });
