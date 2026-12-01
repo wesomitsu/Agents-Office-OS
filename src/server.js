@@ -45,7 +45,18 @@ export function createApp({ store, runner, env = process.env }) {
       },
     ],
     ['DELETE', /^\/api\/agents\/([\w-]+)$/, ([id]) => (store.removeAgent(id) ? { ok: true } : null)],
-    ['POST', /^\/api\/tasks$/, (_, body) => [201, store.addTask(body)]],
+    [
+      'POST',
+      /^\/api\/tasks$/,
+      (_, body) => {
+        const { run, ...fields } = body;
+        const agent = store.agent(fields.agentId);
+        if (run && agent?.offDuty === 'true') throw new Error(`${agent.name} is off duty. Put them back on duty to start this task.`);
+        const task = store.addTask(fields);
+        if (run) runner.run(task.id).catch(() => {});
+        return [201, task];
+      },
+    ],
     [
       'GET',
       /^\/api\/tasks\/([\w-]+)$/,
