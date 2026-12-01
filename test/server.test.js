@@ -377,3 +377,21 @@ test('GET /api/tasks/:id returns one task with its status and cost', async () =>
     assert.equal((await api('GET', '/api/tasks/nope')).status, 404);
   });
 });
+
+test('POST /api/tasks with run: true starts the task right away', async () => {
+  await withServer(async (api) => {
+    const created = await api('POST', '/api/tasks', { title: 'Write FAQ', agentId: 'support', run: true });
+    assert.equal(created.status, 201);
+    await new Promise((r) => setTimeout(r, 20));
+    const t = (await api('GET', `/api/tasks/${created.data.id}`)).data;
+    assert.equal(t.status, 'done');
+    assert.equal(t.output, 'All done');
+    assert.equal('run' in t, false);
+
+    await api('PATCH', '/api/agents/support', { offDuty: 'true' });
+    const off = await api('POST', '/api/tasks', { title: 'Later', agentId: 'support', run: true });
+    assert.equal(off.status, 400);
+    assert.match(off.data.error, /off duty/);
+    assert.equal((await api('GET', '/api/office')).data.tasks.length, 1);
+  });
+});
