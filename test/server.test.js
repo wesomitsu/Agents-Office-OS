@@ -50,6 +50,22 @@ test('create, run and delete a task', async () => {
   });
 });
 
+test('refuses changes sent from another website', async () => {
+  await withServer(async (api, base) => {
+    const post = (headers, body = '{"title":"spend","agentId":"support","run":true}') =>
+      fetch(`${base}/api/tasks`, { method: 'POST', headers: { 'Content-Type': 'text/plain', ...headers }, body });
+    assert.equal((await post({ Origin: 'https://evil.example' })).status, 403);
+    assert.equal((await post({ Origin: 'null' })).status, 403);
+    assert.equal((await post({ 'Sec-Fetch-Site': 'cross-site' })).status, 403);
+    assert.equal((await api('GET', '/api/office')).data.tasks.length, 0);
+    assert.equal((await post({ Origin: base })).status, 201);
+    assert.equal((await post({})).status, 201);
+    const page = await fetch(`${base}/`);
+    assert.equal(page.headers.get('x-frame-options'), 'DENY');
+    assert.equal(page.headers.get('x-content-type-options'), 'nosniff');
+  });
+});
+
 test('edits agents and reports bad input', async () => {
   await withServer(async (api) => {
     const r = await api('PATCH', '/api/agents/web', { provider: 'anthropic', model: 'claude-opus-5-5' });

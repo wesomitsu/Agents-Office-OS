@@ -199,6 +199,10 @@ work for.
   serve it over HTTPS. Ten wrong passwords from one address within 15 minutes
   lock that address out for 15 minutes. Behind a proxy every visitor shares the
   proxy's address, so put the proxy's own login or rate limit in front too.
+- Changes (`POST`, `PATCH`, `PUT`, `DELETE`) sent by a browser from another
+  website are refused, so a page you visit can't start tasks on your credit,
+  and the office can't be shown inside another site's frame. Scripts and `curl`
+  (no `Origin` header) work as before.
 - Agents write drafts. They don't post, send emails or change your website by
   themselves; you review the result and use it.
 
