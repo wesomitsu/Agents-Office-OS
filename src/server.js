@@ -1,4 +1,5 @@
 import { createServer } from 'node:http';
+import { isIP } from 'node:net';
 import { readFile } from 'node:fs/promises';
 import { timingSafeEqual } from 'node:crypto';
 import { extname, join, normalize } from 'node:path';
@@ -182,14 +183,18 @@ export function createApp({ store, runner, env = process.env }) {
     // The office can't be shown in another site's frame (no clickjacking the buttons).
     res.setHeader('X-Frame-Options', 'DENY');
     res.setHeader('X-Content-Type-Options', 'nosniff');
+    // Health check for Docker and uptime monitors. Says nothing about the office,
+    // so it's safe to leave outside the password.
+    if (req.method === 'GET' && req.url === '/api/health') return send(res, 200, { ok: true });
+    // Without a password, a site can point its own domain name at 127.0.0.1
+    // (DNS rebinding) and then read and use the office as "same origin". Only
+    // localhost and plain IP addresses are answered until OFFICE_PASSWORD is set.
+    if (!env.OFFICE_PASSWORD && !localHost(req.headers.host)) return send(res, 403, { error: 'set OFFICE_PASSWORD to open the office by a host name' });
     // Any website you visit could otherwise make your browser post to the office
     // (a plain form can send a JSON-looking body) and start tasks on your API
     // credit. Browsers say where a request came from; changes from another site
     // are refused. Scripts and curl send no Origin and are unaffected.
     if (!['GET', 'HEAD'].includes(req.method) && crossSite(req)) return send(res, 403, { error: 'cross-site request refused' });
-    // Health check for Docker and uptime monitors. Says nothing about the office,
-    // so it's safe to leave outside the password.
-    if (req.method === 'GET' && req.url === '/api/health') return send(res, 200, { ok: true });
     if (env.OFFICE_PASSWORD) {
       const ip = req.socket?.remoteAddress ?? '';
       const now = Date.now();
@@ -251,6 +256,16 @@ export function companyFor(store, env = process.env) {
     about: saved.about ?? env.COMPANY_ABOUT ?? '',
     brief: saved.brief ?? '',
   };
+}
+
+function localHost(host = '') {
+  let name;
+  try {
+    name = new URL(`http://${host}`).hostname;
+  } catch {
+    return false;
+  }
+  return name === 'localhost' || name.endsWith('.localhost') || isIP(name.replace(/^\[|\]$/g, '')) !== 0;
 }
 
 function crossSite(req) {
