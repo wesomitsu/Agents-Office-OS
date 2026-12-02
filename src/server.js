@@ -179,6 +179,14 @@ export function createApp({ store, runner, env = process.env }) {
   ];
 
   return async function handle(req, res) {
+    // The office can't be shown in another site's frame (no clickjacking the buttons).
+    res.setHeader('X-Frame-Options', 'DENY');
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    // Any website you visit could otherwise make your browser post to the office
+    // (a plain form can send a JSON-looking body) and start tasks on your API
+    // credit. Browsers say where a request came from; changes from another site
+    // are refused. Scripts and curl send no Origin and are unaffected.
+    if (!['GET', 'HEAD'].includes(req.method) && crossSite(req)) return send(res, 403, { error: 'cross-site request refused' });
     // Health check for Docker and uptime monitors. Says nothing about the office,
     // so it's safe to leave outside the password.
     if (req.method === 'GET' && req.url === '/api/health') return send(res, 200, { ok: true });
@@ -243,6 +251,17 @@ export function companyFor(store, env = process.env) {
     about: saved.about ?? env.COMPANY_ABOUT ?? '',
     brief: saved.brief ?? '',
   };
+}
+
+function crossSite(req) {
+  if (req.headers['sec-fetch-site'] === 'cross-site' || req.headers['sec-fetch-site'] === 'same-site') return true;
+  const origin = req.headers.origin;
+  if (!origin) return false;
+  try {
+    return new URL(origin).host !== req.headers.host;
+  } catch {
+    return true; // "null" from sandboxed frames and files
+  }
 }
 
 // HTTP Basic auth: any username, the password must match OFFICE_PASSWORD.
