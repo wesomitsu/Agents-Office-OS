@@ -33,7 +33,7 @@ them work, and read what they hand back.
 - **Earlier answers**: ↻ Redo keeps the previous result; the 5 most recent are under "Earlier answers" in the result view, so a worse redo never loses a good answer
 - **Ratings**: 👍 or 👎 a result; each desk shows the totals, so you can see which agent (or model) works best
 - **Tab badge**: while you're in another tab, the tab title counts tasks that finished or failed, e.g. `(2) Agents Office OS`, until you look
-- **Activity feed**: the last 100 things that happened (tasks created, finished, failed, deleted)
+- **Activity feed**: the last 100 things that happened (tasks created, finished, failed, deleted, and follow-ups answered or failed)
 - **Follow-ups**: reply to a finished task ("make it shorter") and the agent revises it, keeping the conversation
 - **Hand-offs**: pass a result to another agent, e.g. Marketing's campaign to Social Media for posts
 - **Chains**: pick "When done, hand off to" on a task and its result goes to that agent, who starts on it right away (works with repeats, so a weekly campaign can turn into posts by itself)

@@ -159,6 +159,8 @@ export function createRunner(store, { complete: call = complete, company = {}, n
         return store.updateTask(taskId, { status: 'done', error: `Follow-up failed: ${err.message}`, finishedAt: new Date().toISOString() });
       } finally {
         running.delete(taskId);
+        const done = store.task(taskId);
+        if (done) store.log(done.error ? `${agent.name} couldn't answer a follow-up on "${done.title}": ${done.error.replace(/^Follow-up failed: /, '')}` : `${agent.name} answered a follow-up on "${done.title}"`);
       }
     },
   };
