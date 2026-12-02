@@ -75,6 +75,7 @@ test('follow-ups send the whole conversation and keep the thread', async () => {
   assert.equal(calls[1].prompt, 'make it shorter');
   assert.equal(s.task(t.id).thread.length, 4);
   assert.deepEqual(s.task(t.id).usage, { input: 2, output: 2 });
+  assert.equal(s.activity()[0].text, 'Max answered a follow-up on "Write a tagline"');
 });
 
 test('a failed follow-up keeps the earlier answer', async () => {
@@ -87,6 +88,7 @@ test('a failed follow-up keeps the earlier answer', async () => {
   assert.equal(r.status, 'done');
   assert.equal(r.output, 'first');
   assert.match(r.error, /Follow-up failed: rate limited/);
+  assert.equal(s.activity()[0].text, 'Max couldn\'t answer a follow-up on "Tagline": rate limited');
 });
 
 test('notifies when a task finishes', async () => {
