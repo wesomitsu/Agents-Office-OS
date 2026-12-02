@@ -199,6 +199,9 @@ work for.
   serve it over HTTPS. Ten wrong passwords from one address within 15 minutes
   lock that address out for 15 minutes. Behind a proxy every visitor shares the
   proxy's address, so put the proxy's own login or rate limit in front too.
+- Without `OFFICE_PASSWORD` the office only answers at `localhost` or an IP
+  address, so a website can't reach it through a domain name pointed at your
+  machine (DNS rebinding). To open it by a host name, set a password.
 - Changes (`POST`, `PATCH`, `PUT`, `DELETE`) sent by a browser from another
   website are refused, so a page you visit can't start tasks on your credit,
   and the office can't be shown inside another site's frame. Scripts and `curl`

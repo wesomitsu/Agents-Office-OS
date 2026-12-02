@@ -66,6 +66,20 @@ test('refuses changes sent from another website', async () => {
   });
 });
 
+test('without a password, answers only localhost and IP addresses (DNS rebinding)', async () => {
+  const { request } = await import('node:http');
+  const get = (base, host) => new Promise((resolve, reject) => {
+    request(`${base}/api/office`, { headers: { Host: host } }, (res) => (res.resume(), resolve(res.statusCode))).on('error', reject).end();
+  });
+  await withServer(async (_, base) => {
+    assert.equal(await get(base, 'evil.example:3000'), 403);
+    for (const host of ['localhost:3000', '127.0.0.1:3000', '[::1]:3000', '192.168.1.20']) assert.equal(await get(base, host), 200, host);
+  });
+  await withServer(async (_, base) => {
+    assert.equal(await get(base, 'office.example.com'), 401);
+  }, { OFFICE_PASSWORD: 'pw' });
+});
+
 test('edits agents and reports bad input', async () => {
   await withServer(async (api) => {
     const r = await api('PATCH', '/api/agents/web', { provider: 'anthropic', model: 'claude-opus-5-5' });
