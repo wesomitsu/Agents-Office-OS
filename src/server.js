@@ -60,6 +60,20 @@ export function createApp({ store, runner, env = process.env }) {
     ],
     [
       'GET',
+      /^\/api\/tasks$/,
+      (_, __, url) => {
+        // Tasks for scripts, newest first, filtered by ?status=, ?agentId= and ?tag=.
+        const q = Object.fromEntries(url.searchParams);
+        const waiting = runner.waitingIds?.() ?? [];
+        const tasks = store
+          .tasks()
+          .filter((t) => (!q.status || t.status === q.status) && (!q.agentId || t.agentId === q.agentId) && (!q.tag || t.tags?.includes(q.tag.toLowerCase())))
+          .map((t) => ({ ...t, waiting: waiting.includes(t.id), cost: t.usage ? costOf(store.agent(t.agentId), t.usage) : null }));
+        return { tasks };
+      },
+    ],
+    [
+      'GET',
       /^\/api\/tasks\/([\w-]+)$/,
       async ([id], _, url) => {
         // One task, for scripts that create a task and wait for its result.

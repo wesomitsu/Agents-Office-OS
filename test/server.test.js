@@ -444,3 +444,21 @@ test('GET /api/tasks/:id?wait= answers once the task has finished', async () => 
     server.close();
   }
 });
+
+test('GET /api/tasks lists tasks with filters', async () => {
+  await withServer(async (api) => {
+    const { data: office } = await api('GET', '/api/office');
+    const [a, b] = office.agents;
+    await api('POST', '/api/tasks', { title: 'One', agentId: a.id, tags: 'launch' });
+    const { data: two } = await api('POST', '/api/tasks', { title: 'Two', agentId: b.id });
+    await api('GET', `/api/tasks/${(await api('POST', `/api/tasks/${two.id}/run`)).data.id}?wait=5`);
+    const all = await api('GET', '/api/tasks');
+    assert.equal(all.status, 200);
+    assert.deepEqual(all.data.tasks.map((t) => t.title), ['Two', 'One']);
+    assert.deepEqual((await api('GET', '/api/tasks?status=done')).data.tasks.map((t) => t.title), ['Two']);
+    assert.deepEqual((await api('GET', `/api/tasks?agentId=${a.id}`)).data.tasks.map((t) => t.title), ['One']);
+    assert.deepEqual((await api('GET', '/api/tasks?tag=Launch')).data.tasks.map((t) => t.title), ['One']);
+    assert.equal((await api('GET', '/api/tasks?status=failed')).data.tasks.length, 0);
+    assert.equal(all.data.tasks[0].waiting, false);
+  });
+});

@@ -171,6 +171,7 @@ work for.
 | `GET` | `/api/health` | `{ ok: true }` for Docker and uptime monitors (no login needed) |
 | `GET` | `/api/office` | Agents, tasks, provider status and estimated total `spend` (`null` until an agent has prices) |
 | `POST` | `/api/tasks` | Create a task `{ title, details, agentId, priority, due, repeat, autoStart, then }` (`high`/`normal`/`low`, due as `YYYY-MM-DD`, repeat `daily`/`weekdays`/`weekly`/`monthly`, `autoStart: true` starts it on its due date, `then` is the agent id that gets the result when it's done, `run: true` starts it right away) |
+| `GET` | `/api/tasks` | `{ tasks }`: every task, newest first, with `waiting` and `cost`; filter with `?status=done`, `?agentId=<id>` and `?tag=launch` |
 | `GET` | `/api/tasks/:id` | One task: its `status` (`todo`/`working`/`done`/`failed`), `output`, `error`, `waiting` (queued for a free slot) and estimated `cost`; poll it after creating a task from a script, or add `?wait=60` to get the answer once the task stops running (up to 60 seconds) |
 | `POST` | `/api/tasks/:id/run` | Start (or redo) a task |
 | `POST` | `/api/tasks/:id/stop` | Stop a running or queued task (it fails with "Stopped") |
