@@ -449,7 +449,7 @@ test('GET /api/tasks lists tasks with filters', async () => {
   await withServer(async (api) => {
     const { data: office } = await api('GET', '/api/office');
     const [a, b] = office.agents;
-    await api('POST', '/api/tasks', { title: 'One', agentId: a.id, tags: 'launch' });
+    await api('POST', '/api/tasks', { title: 'One', details: 'Zebra notes', agentId: a.id, tags: 'launch' });
     const { data: two } = await api('POST', '/api/tasks', { title: 'Two', agentId: b.id });
     await api('GET', `/api/tasks/${(await api('POST', `/api/tasks/${two.id}/run`)).data.id}?wait=5`);
     const all = await api('GET', '/api/tasks');
@@ -459,6 +459,10 @@ test('GET /api/tasks lists tasks with filters', async () => {
     assert.deepEqual((await api('GET', `/api/tasks?agentId=${a.id}`)).data.tasks.map((t) => t.title), ['One']);
     assert.deepEqual((await api('GET', '/api/tasks?tag=Launch')).data.tasks.map((t) => t.title), ['One']);
     assert.equal((await api('GET', '/api/tasks?status=failed')).data.tasks.length, 0);
+    assert.deepEqual((await api('GET', '/api/tasks?q=ZEBRA')).data.tasks.map((t) => t.title), ['One']);
+    const output = all.data.tasks[0].output.slice(0, 12);
+    assert.deepEqual((await api('GET', `/api/tasks?q=${encodeURIComponent(output)}`)).data.tasks.map((t) => t.title), ['Two']);
+    assert.equal((await api('GET', '/api/tasks?q=nothing-like-this')).data.tasks.length, 0);
     assert.equal(all.data.tasks[0].waiting, false);
   });
 });
