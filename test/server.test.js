@@ -466,3 +466,26 @@ test('GET /api/tasks lists tasks with filters', async () => {
     assert.equal(all.data.tasks[0].waiting, false);
   });
 });
+
+test('deleting a running task stops it', async () => {
+  const store = createStore(join(mkdtempSync(join(tmpdir(), 'office-')), 'office.json'));
+  let calls = 0;
+  const runner = createRunner(store, { complete: () => (calls++, new Promise(() => {})) });
+  const server = createServer(createApp({ store, runner, env: {} }));
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  try {
+    const t = store.addTask({ title: 'Long one', agentId: 'support' });
+    runner.run(t.id).catch(() => {});
+    assert.ok(runner.isRunning(t.id));
+    assert.equal((await fetch(`${base}/api/tasks/${t.id}`, { method: 'DELETE' })).status, 200);
+    await new Promise((r) => setTimeout(r, 20));
+    assert.equal(runner.isRunning(t.id), false);
+    const restored = await (await fetch(`${base}/api/tasks/${t.id}/restore`, { method: 'POST' })).json();
+    assert.equal(restored.status, 'failed');
+    assert.equal(restored.error, 'Stopped');
+    assert.equal(calls, 1);
+  } finally {
+    server.close();
+  }
+});
