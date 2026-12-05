@@ -40,6 +40,12 @@ export function costOf(agent, usage) {
   return Math.round((((usage?.input ?? 0) * Number(agent.priceIn || 0) + (usage?.output ?? 0) * Number(agent.priceOut || 0)) / 1e6) * 10000) / 10000;
 }
 
+function addTo(totals, agentId, usage) {
+  const u = (totals[agentId] ??= { input: 0, output: 0 });
+  u.input += usage.input;
+  u.output += usage.output;
+}
+
 // Keeps the office (agents + tasks) in one JSON file. API keys are never stored here.
 // backups: how many daily copies to keep in a backups/ folder next to the file (0 = off).
 export function createStore(path, { backups = 7, today = () => new Date().toISOString().slice(0, 10) } = {}) {
@@ -57,6 +63,14 @@ export function createStore(path, { backups = 7, today = () => new Date().toISOS
     t.status = 'failed';
     t.error = 'Interrupted: the office restarted while this task was running. Retry it.';
     t.finishedAt = new Date().toISOString();
+  }
+
+  // Tokens each agent has used, kept apart from the tasks so deleting or
+  // clearing finished tasks doesn't lower its spend (and slip under its budget).
+  // Offices saved before this start from their current tasks.
+  if (!state.usage) {
+    state.usage = {};
+    for (const t of state.tasks) if (t.usage) addTo(state.usage, t.agentId, t.usage);
   }
 
   // Before the first change of each day, copy the current file to
@@ -236,6 +250,7 @@ export function createStore(path, { backups = 7, today = () => new Date().toISOS
       const t = state.tasks.find((x) => x.id === id);
       if (!t || !usage) return;
       t.usage = { input: (t.usage?.input ?? 0) + usage.input, output: (t.usage?.output ?? 0) + usage.output };
+      addTo(state.usage, t.agentId, usage);
       save();
     },
 
@@ -288,10 +303,6 @@ export function createStore(path, { backups = 7, today = () => new Date().toISOS
       const totals = {};
       for (const t of state.tasks) {
         const s = out[t.agentId];
-        if (s && t.usage) {
-          s.tokensIn += t.usage.input;
-          s.tokensOut += t.usage.output;
-        }
         if (s && t.rating === 'up') s.up++;
         if (s && t.rating === 'down') s.down++;
         if (!s || (t.status !== 'done' && t.status !== 'failed')) continue;
@@ -303,6 +314,8 @@ export function createStore(path, { backups = 7, today = () => new Date().toISOS
       }
       for (const a of state.agents) {
         const s = out[a.id];
+        s.tokensIn = state.usage[a.id]?.input ?? 0;
+        s.tokensOut = state.usage[a.id]?.output ?? 0;
         s.cost = costOf(a, { input: s.tokensIn, output: s.tokensOut });
       }
       for (const [id, list] of Object.entries(totals)) out[id].avgSeconds = Math.round((list.reduce((a, b) => a + b, 0) / list.length) * 10) / 10;

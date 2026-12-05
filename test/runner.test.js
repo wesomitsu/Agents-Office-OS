@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync } from 'node:fs';
+import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createStore } from '../src/store.js';
@@ -363,4 +363,28 @@ test('the system prompt tells the agent today\'s date', () => {
   const s = store();
   const { system } = buildPrompt(s.agent('support'), { title: 'Hi' }, {}, new Date(2026, 11, 5, 12));
   assert.match(system, /^You are Sage, the Support agent\. Today is Saturday, 2026-12-05\.\n\n/);
+});
+
+test('clearing or deleting finished tasks keeps what the agent spent', async () => {
+  const s = store();
+  s.updateAgent('bugs', { priceIn: '3', priceOut: '15', budget: '1' });
+  const runner = createRunner(s, { complete: async () => ({ text: 'ok', usage: { input: 100000, output: 20000 } }) });
+  const a = s.addTask({ title: 'Fix', agentId: 'bugs' });
+  await runner.run(a.id);
+  s.removeTask(a.id);
+  await runner.run(s.addTask({ title: 'Fix 2', agentId: 'bugs' }).id);
+  s.clearDone();
+  assert.equal(s.stats().bugs.tokensIn, 200000);
+  assert.equal(s.stats().bugs.cost, 1.2);
+  const t = s.addTask({ title: 'Fix 3', agentId: 'bugs' });
+  assert.match((await runner.run(t.id)).error, /reached their \$1 budget/);
+});
+
+test('an office saved before usage totals starts from its tasks', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'office-'));
+  const path = join(dir, 'office.json');
+  writeFileSync(path, JSON.stringify({ agents: [{ id: 'x', name: 'X', role: 'R' }], tasks: [{ id: 't', agentId: 'x', status: 'done', usage: { input: 5, output: 7 } }] }));
+  const s = createStore(path);
+  assert.equal(s.stats().x.tokensIn, 5);
+  assert.equal(s.stats().x.tokensOut, 7);
 });
