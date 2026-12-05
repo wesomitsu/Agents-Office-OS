@@ -358,3 +358,9 @@ test('retrying a failed task keeps nothing extra', async () => {
   await runner.run(t.id);
   assert.equal(s.task(t.id).previous, undefined);
 });
+
+test('the system prompt tells the agent today\'s date', () => {
+  const s = store();
+  const { system } = buildPrompt(s.agent('support'), { title: 'Hi' }, {}, new Date(2026, 11, 5, 12));
+  assert.match(system, /^You are Sage, the Support agent\. Today is Saturday, 2026-12-05\.\n\n/);
+});

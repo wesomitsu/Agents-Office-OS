@@ -2,10 +2,13 @@ import { complete } from './providers.js';
 
 // Turns an agent + task into a prompt, calls the agent's provider and
 // records the result on the task.
-export function buildPrompt(agent, task, company = {}) {
+// Models don't know today's date, so dated work (posts, campaigns, "this week")
+// would otherwise be written for whenever their training data ended.
+export function buildPrompt(agent, task, company = {}, now = new Date()) {
   const about = company.name ? ` at ${company.name}${company.about ? ` (${company.about})` : ''}` : '';
   const brief = company.brief ? `\n\nAbout the company:\n${company.brief}` : '';
-  const system = `You are ${agent.name}, the ${agent.role} agent${about}.\n\n${agent.instructions}${brief}`.trim();
+  const today = `${now.toLocaleDateString('en-US', { weekday: 'long' })}, ${now.toLocaleDateString('en-CA')}`;
+  const system = `You are ${agent.name}, the ${agent.role} agent${about}. Today is ${today}.\n\n${agent.instructions}${brief}`.trim();
   const prompt = task.details ? `${task.title}\n\n${task.details}` : task.title;
   return { system, prompt };
 }

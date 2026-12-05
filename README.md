@@ -23,6 +23,7 @@ them work, and read what they hand back.
 - **Remembers your view**: the board's search and agent filter stay put when you reload
 - **Tags**: label tasks (`launch`, `q4`...) and click a tag to see every task with it
 - **Prompt preview**: 👁 on a waiting task shows exactly what the agent will be sent
+- **Knows the date**: every agent is told today's date (from the computer running the office), so "posts for this week" or a campaign for next month land on the right days
 - **Per-task model**: use a stronger (or cheaper) model for one task without changing the agent
 - **Text files**: 📎 in the task form (or dropping files on Details) adds text files, like a log, a ticket export or a page's HTML, to the task's details, each under its file name
 - **Task lists**: tick "One task per line" and each line of Details becomes its own task (e.g. one support reply per ticket)
