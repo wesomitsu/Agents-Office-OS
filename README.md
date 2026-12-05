@@ -177,7 +177,7 @@ work for.
 | `POST` | `/api/tasks/:id/stop` | Stop a running or queued task (it fails with "Stopped") |
 | `POST` | `/api/tasks/:id/handoff` | Pass a finished result to another agent `{ agentId, note, run }` |
 | `POST` | `/api/tasks/:id/reply` | Send a follow-up `{ message }` on a finished task |
-| `PATCH`/`DELETE` | `/api/tasks/:id` | Edit or delete a task |
+| `PATCH`/`DELETE` | `/api/tasks/:id` | Edit or delete a task (deleting a running task stops it first) |
 | `GET` | `/api/tasks/:id/prompt` | The exact instructions and task text the agent will receive (no model call) |
 | `POST` | `/api/tasks/:id/restore` | Undo a delete (the last 20 deleted tasks are kept) |
 | `POST` | `/api/tasks/broadcast` | One task per agent `{ title, ..., agentIds?, run? }` (default: everyone on duty) |

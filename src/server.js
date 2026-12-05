@@ -153,7 +153,11 @@ export function createApp({ store, runner, env = process.env }) {
       },
     ],
     ['POST', /^\/api\/tasks\/([\w-]+)\/restore$/, ([id]) => store.restoreTask(id)],
-    ['DELETE', /^\/api\/tasks\/([\w-]+)$/, ([id]) => (store.removeTask(id) ? { ok: true } : null)],
+    ['DELETE', /^\/api\/tasks\/([\w-]+)$/, ([id]) => {
+      // A deleted task that's still running would keep spending credit; stop it first.
+      if (runner.stop(id)) store.updateTask(id, { status: 'failed', error: 'Stopped', finishedAt: new Date().toISOString() });
+      return store.removeTask(id) ? { ok: true } : null;
+    }],
     [
       'POST',
       /^\/api\/tasks\/([\w-]+)\/run$/,
