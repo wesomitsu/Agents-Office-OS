@@ -307,6 +307,20 @@ test('an agent over budget does not start new tasks or follow-ups', async () => 
   assert.throws(() => s.updateAgent('support', { budget: 'lots' }), /budget must be/);
 });
 
+test('the office budget stops every agent once the total spend reaches it', async () => {
+  const s = store();
+  s.updateAgent('support', { priceIn: '1000', priceOut: '1000' });
+  s.updateAgent('social', { priceIn: '1000', priceOut: '1000' });
+  const complete = async () => ({ text: 'ok', usage: { input: 300, output: 300 } });
+  const runner = createRunner(s, { complete, officeBudget: 1 });
+  assert.equal((await runner.run(s.addTask({ title: 'a', agentId: 'support' }).id)).status, 'done'); // $0.60
+  assert.equal((await runner.run(s.addTask({ title: 'b', agentId: 'social' }).id)).status, 'done'); // $1.20 in all
+  const third = await runner.run(s.addTask({ title: 'c', agentId: 'marketing' }).id);
+  assert.equal(third.status, 'failed');
+  assert.match(third.error, /office has reached its \$1 budget/);
+  assert.equal((await createRunner(s, { complete }).run(third.id)).status, 'done');
+});
+
 test('a repeating auto-start task keeps auto-start on its next copy', async () => {
   const s = createStore(join(mkdtempSync(join(tmpdir(), 'office-')), 'office.json'));
   const t = s.addTask({ title: 'Daily digest', agentId: 'marketing', repeat: 'daily', due: '2026-11-02', autoStart: true });

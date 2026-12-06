@@ -13,7 +13,7 @@ export function buildPrompt(agent, task, company = {}, now = new Date()) {
   return { system, prompt };
 }
 
-export function createRunner(store, { complete: call = complete, company = {}, notify = async () => {}, maxConcurrent = 3, backups = [], timeoutMs = 0 } = {}) {
+export function createRunner(store, { complete: call = complete, company = {}, notify = async () => {}, maxConcurrent = 3, backups = [], timeoutMs = 0, officeBudget = 0 } = {}) {
   const running = new Set();
   // If the agent's provider fails (down, rate-limited, out of credit), try
   // each backup provider in order with its default model.
@@ -81,9 +81,13 @@ export function createRunner(store, { complete: call = complete, company = {}, n
   }
 
   // Once an agent's estimated spend reaches its budget, its tasks don't start.
+  // officeBudget (OFFICE_BUDGET): the same for the whole office's estimated spend.
   function overBudget(agent) {
-    const spent = store.stats()[agent.id]?.cost;
-    return agent.budget && spent !== null && spent >= Number(agent.budget) ? `${agent.name} has reached their $${agent.budget} budget` : '';
+    const stats = store.stats();
+    const spent = stats[agent.id]?.cost;
+    if (agent.budget && spent !== null && spent >= Number(agent.budget)) return `${agent.name} has reached their $${agent.budget} budget`;
+    const total = Object.values(stats).reduce((sum, s) => sum + (s.cost ?? 0), 0);
+    return officeBudget > 0 && total >= officeBudget ? `The office has reached its $${officeBudget} budget` : '';
   }
 
   return {

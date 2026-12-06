@@ -399,6 +399,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     maxConcurrent: Number(process.env.MAX_CONCURRENT_TASKS ?? 3),
     backups: backupProviders(process.env),
     timeoutMs: Number(process.env.TASK_TIMEOUT_SECONDS ?? 600) * 1000,
+    officeBudget: Number(process.env.OFFICE_BUDGET) || 0,
   });
   startDueTasks(store, runner);
   setInterval(() => startDueTasks(store, runner), 60_000).unref();
