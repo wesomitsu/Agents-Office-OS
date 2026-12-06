@@ -1,7 +1,8 @@
 import Anthropic from '@anthropic-ai/sdk';
 
 // Each provider takes { model, system, prompt } and returns { text, usage },
-// where usage is { input, output } token counts (0 when the API doesn't say).
+// where usage is { input, output } token counts (0 when the API doesn't say)
+// and cutOff is true when the answer hit the max length and stopped mid-way.
 // Keys come only from environment variables (your local .env file).
 
 export const PROVIDERS = {
@@ -67,6 +68,7 @@ export async function complete({ provider, model, system, prompt, history = [], 
     return {
       text: res.content.filter((b) => b.type === 'text').map((b) => b.text).join('\n').trim(),
       usage: { input: res.usage?.input_tokens ?? 0, output: res.usage?.output_tokens ?? 0 },
+      cutOff: res.stop_reason === 'max_tokens',
     };
   }
 
@@ -93,6 +95,7 @@ export async function complete({ provider, model, system, prompt, history = [], 
   return {
     text: String(data.choices?.[0]?.message?.content ?? '').trim(),
     usage: { input: data.usage?.prompt_tokens ?? 0, output: data.usage?.completion_tokens ?? 0 },
+    cutOff: data.choices?.[0]?.finish_reason === 'length',
   };
 }
 

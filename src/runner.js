@@ -80,6 +80,9 @@ export function createRunner(store, { complete: call = complete, company = {}, n
     }
   }
 
+  // A cut-off answer still counts as done, with a note so it isn't used as if complete.
+  const cutNote = (cutOff) => (cutOff ? 'The answer was cut off at the max answer length. Raise it on the desk, or reply "continue".' : '');
+
   // Once an agent's estimated spend reaches its budget, its tasks don't start.
   // officeBudget (OFFICE_BUDGET): the same for the whole office's estimated spend.
   function overBudget(agent) {
@@ -116,14 +119,14 @@ export function createRunner(store, { complete: call = complete, company = {}, n
       store.updateTask(taskId, { status: 'working', error: '', startedAt: new Date().toISOString(), finishedAt: '' });
       try {
         const { system, prompt } = buildPrompt(agent, task, typeof company === 'function' ? company() : company);
-        const { text, usage, provider } = await guarded(taskId, () => callWithBackups({ provider: agent.provider, model: task.model || agent.model, maxTokens: agent.maxTokens, system, prompt }));
+        const { text, usage, provider, cutOff } = await guarded(taskId, () => callWithBackups({ provider: agent.provider, model: task.model || agent.model, maxTokens: agent.maxTokens, system, prompt }));
         if (provider !== agent.provider) store.log(`${agent.name} used backup provider ${provider} for "${task.title}"`);
         store.addUsage(taskId, usage);
         store.setThread(taskId, [
           { role: 'user', content: prompt },
           { role: 'assistant', content: text },
         ]);
-        return store.updateTask(taskId, { status: 'done', output: text, finishedAt: new Date().toISOString() });
+        return store.updateTask(taskId, { status: 'done', output: text, error: cutNote(cutOff), finishedAt: new Date().toISOString() });
       } catch (err) {
         return store.updateTask(taskId, { status: 'failed', error: err.message, finishedAt: new Date().toISOString() });
       } finally {
@@ -157,10 +160,10 @@ export function createRunner(store, { complete: call = complete, company = {}, n
       store.updateTask(taskId, { status: 'working', error: '', startedAt: new Date().toISOString(), finishedAt: '' });
       try {
         const { system } = buildPrompt(agent, task, typeof company === 'function' ? company() : company);
-        const { text, usage } = await guarded(taskId, () => callWithBackups({ provider: agent.provider, model: task.model || agent.model, maxTokens: agent.maxTokens, system, prompt: message, history }));
+        const { text, usage, cutOff } = await guarded(taskId, () => callWithBackups({ provider: agent.provider, model: task.model || agent.model, maxTokens: agent.maxTokens, system, prompt: message, history }));
         store.addUsage(taskId, usage);
         store.setThread(taskId, [...history, { role: 'user', content: message }, { role: 'assistant', content: text }]);
-        return store.updateTask(taskId, { status: 'done', output: text, finishedAt: new Date().toISOString() });
+        return store.updateTask(taskId, { status: 'done', output: text, error: cutNote(cutOff), finishedAt: new Date().toISOString() });
       } catch (err) {
         // Keep the earlier answer; just report that the follow-up failed.
         return store.updateTask(taskId, { status: 'done', error: `Follow-up failed: ${err.message}`, finishedAt: new Date().toISOString() });
