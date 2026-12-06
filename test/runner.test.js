@@ -321,6 +321,17 @@ test('the office budget stops every agent once the total spend reaches it', asyn
   assert.equal((await createRunner(s, { complete }).run(third.id)).status, 'done');
 });
 
+test('a cut-off answer is done but says so, until a full answer replaces it', async () => {
+  const s = store();
+  let cutOff = true;
+  const runner = createRunner(s, { complete: async () => ({ text: 'Part one...', usage: { input: 1, output: 1 }, cutOff }) });
+  const t = await runner.run(s.addTask({ title: 'Long guide', agentId: 'marketing' }).id);
+  assert.equal(t.status, 'done');
+  assert.match(t.error, /cut off at the max answer length/);
+  cutOff = false;
+  assert.equal((await runner.reply(t.id, 'continue')).error, '');
+});
+
 test('a repeating auto-start task keeps auto-start on its next copy', async () => {
   const s = createStore(join(mkdtempSync(join(tmpdir(), 'office-')), 'office.json'));
   const t = s.addTask({ title: 'Daily digest', agentId: 'marketing', repeat: 'daily', due: '2026-11-02', autoStart: true });

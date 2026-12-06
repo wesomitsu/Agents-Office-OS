@@ -66,6 +66,13 @@ test('openai-compatible: surfaces API errors', async () => {
   await assert.rejects(complete({ provider: 'openai', ...ask }, { env: { OPENAI_API_KEY: 'x' }, fetch }), /returned 401: bad key/);
 });
 
+test('both providers say when an answer hit the max length', async () => {
+  const anthropic = { beta: { messages: { create: async () => ({ stop_reason: 'max_tokens', content: [{ type: 'text', text: 'Part' }] }) } } };
+  assert.equal((await complete({ provider: 'anthropic', ...ask }, { env: { ANTHROPIC_API_KEY: 'k' }, anthropic })).cutOff, true);
+  const fetch = async () => ({ ok: true, json: async () => ({ choices: [{ message: { content: 'Part' }, finish_reason: 'length' }] }) });
+  assert.equal((await complete({ provider: 'openai', ...ask }, { env: { OPENAI_API_KEY: 'x' }, fetch })).cutOff, true);
+});
+
 test('passes earlier turns to both providers', async () => {
   const history = [{ role: 'user', content: 'Q1' }, { role: 'assistant', content: 'A1' }];
   let sent;

@@ -113,7 +113,7 @@ The header shows which providers are ready (●) and which still need a key (○
 
 Click a desk to rename an agent, change its emoji, job, provider, model or
 instructions. Set **Max answer length** to cap how many tokens one answer can use (a simple
-way to keep costs predictable). Add the model's input and output prices ($ per 1M tokens, from your
+way to keep costs predictable). An answer that runs into the cap (or the model's own limit) is marked as cut off on its card, so you can raise it or reply "continue". Add the model's input and output prices ($ per 1M tokens, from your
 provider's pricing page) and the desk shows an estimate of what that agent has
 spent, based on the tokens its tasks used (deleting or clearing tasks doesn't lower it); each task card shows its own estimate, and the header adds these up into the office's total spend. With prices set, a **Budget** (in $) stops that agent's
 tasks and follow-ups from starting once the estimate reaches it; they fail with "reached their budget"
