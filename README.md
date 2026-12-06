@@ -117,7 +117,8 @@ way to keep costs predictable). Add the model's input and output prices ($ per 1
 provider's pricing page) and the desk shows an estimate of what that agent has
 spent, based on the tokens its tasks used (deleting or clearing tasks doesn't lower it); each task card shows its own estimate, and the header adds these up into the office's total spend. With prices set, a **Budget** (in $) stops that agent's
 tasks and follow-ups from starting once the estimate reaches it; they fail with "reached their budget"
-until you raise it. Use ◀ ▶ in a desk's dialog to rearrange the office, and **Copy** to hire another
+until you raise it. Set `OFFICE_BUDGET` in `.env` (in $) to do the same for the whole office: once the
+header's total reaches it, no agent starts new tasks or follow-ups until you raise it. Use ◀ ▶ in a desk's dialog to rearrange the office, and **Copy** to hire another
 agent with the same setup (for example a second support agent on a cheaper model).
 
 Tick **Off duty** on a desk to stop an agent taking new tasks (they can't be
