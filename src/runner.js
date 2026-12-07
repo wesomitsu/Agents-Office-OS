@@ -171,6 +171,9 @@ export function createRunner(store, { complete: call = complete, company = {}, n
         running.delete(taskId);
         const done = store.task(taskId);
         if (done) store.log(done.error ? `${agent.name} couldn't answer a follow-up on "${done.title}": ${done.error.replace(/^Follow-up failed: /, '')}` : `${agent.name} answered a follow-up on "${done.title}"`);
+        // Notify like a task, so whoever asked for the change hears when it's ready.
+        const failed = done?.error.startsWith('Follow-up failed: ');
+        if (done) notify({ ...done, title: `Follow-up on ${done.title}`, ...(failed ? { status: 'failed', error: done.error.replace(/^Follow-up failed: /, '') } : {}) }, agent).catch(() => {});
       }
     },
   };

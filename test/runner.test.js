@@ -100,6 +100,27 @@ test('notifies when a task finishes', async () => {
   assert.deepEqual(seen, [['done', 'Sage']]);
 });
 
+test('notifies when a follow-up is answered or fails', async () => {
+  const s = store();
+  const t = s.addTask({ title: 'Ping', agentId: 'support' });
+  const seen = [];
+  let fail = false;
+  const complete = async () => {
+    if (fail) throw new Error('down');
+    return { text: 'pong', usage: { input: 0, output: 0 } };
+  };
+  const runner = createRunner(s, { complete, notify: async (task) => seen.push([task.status, task.title, task.error]) });
+  await runner.run(t.id);
+  await runner.reply(t.id, 'shorter');
+  fail = true;
+  await runner.reply(t.id, 'again');
+  assert.deepEqual(seen.slice(1), [
+    ['done', 'Follow-up on Ping', ''],
+    ['failed', 'Follow-up on Ping', 'down'],
+  ]);
+  assert.equal(s.task(t.id).status, 'done', 'the task itself keeps its answer');
+});
+
 test('estimates cost from token usage and agent prices', async () => {
   const s = store();
   s.updateAgent('bugs', { priceIn: '3', priceOut: '15' });
