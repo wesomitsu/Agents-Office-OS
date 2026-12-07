@@ -1,4 +1,5 @@
 import { appendFile } from './files.js';
+import { duration } from './duration.js';
 import { renderMarkdown } from './markdown.js';
 
 const $ = (s, el = document) => el.querySelector(s);
@@ -175,6 +176,14 @@ function taskCost(a, usage) {
   return ` · ~$${c > 0 && c < 0.01 ? '<0.01' : c.toFixed(2)}`;
 }
 
+// "1.2k tokens · ~$0.03 · took 42s" under a task; the time only once it has stopped.
+function taskStats(t, a) {
+  const took = t.status === 'done' || t.status === 'failed' ? duration(t.startedAt, t.finishedAt) : '';
+  const tokens = t.usage && t.usage.input + t.usage.output ? `${fmtTokens(t.usage.input + t.usage.output)} tokens${taskCost(a, t.usage)}` : '';
+  const line = [tokens, took && `took ${took}`].filter(Boolean).join(' · ');
+  return line ? `<div class="tokens">${line}</div>` : '';
+}
+
 function card(t) {
   const a = office.agents.find((x) => x.id === t.agentId);
   const buttons = {
@@ -188,7 +197,7 @@ function card(t) {
     <div class="title">${esc(t.title)}</div>
     ${t.tags?.length ? `<div class="tags">${t.tags.map((x) => `<button class="tag-chip" data-tag="${esc(x)}">#${esc(x)}</button>`).join('')}</div>` : ''}
     ${dueLabel(t)}${t.model ? `<div class="due">Model: ${esc(t.model)}</div>` : ''}${t.repeat ? `<div class="due">↻ Repeats ${esc(t.repeat)}</div>` : ''}${t.then && t.status !== 'done' ? `<div class="due">→ Then to ${esc(office.agents.find((a) => a.id === t.then)?.name ?? 'a removed agent')}</div>` : ''}${t.autoStart === 'true' && t.status === 'todo' ? '<div class="due">⏰ Starts on its due date</div>' : ''}
-    ${t.usage && t.usage.input + t.usage.output ? `<div class="tokens">${fmtTokens(t.usage.input + t.usage.output)} tokens${taskCost(a, t.usage)}</div>` : ''}
+    ${taskStats(t, a)}
     ${t.error ? `<div class="err">${esc(t.error)}</div>` : ''}
     <div class="buttons">${buttons}<button class="btn small" data-dup="${t.id}" title="Make a copy to edit">⧉</button>${t.status !== 'working' ? `<button class="btn small" data-delete="${t.id}" title="Delete">✕</button>` : ''}</div>
   </div>`;

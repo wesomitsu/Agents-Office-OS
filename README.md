@@ -115,7 +115,7 @@ Click a desk to rename an agent, change its emoji, job, provider, model or
 instructions. Set **Max answer length** to cap how many tokens one answer can use (a simple
 way to keep costs predictable). An answer that runs into the cap (or the model's own limit) is marked as cut off on its card, so you can raise it or reply "continue". Add the model's input and output prices ($ per 1M tokens, from your
 provider's pricing page) and the desk shows an estimate of what that agent has
-spent, based on the tokens its tasks used (deleting or clearing tasks doesn't lower it); each task card shows its own estimate, and the header adds these up into the office's total spend. With prices set, a **Budget** (in $) stops that agent's
+spent, based on the tokens its tasks used (deleting or clearing tasks doesn't lower it); each task card shows its own estimate (and how long the task took), and the header adds these up into the office's total spend. With prices set, a **Budget** (in $) stops that agent's
 tasks and follow-ups from starting once the estimate reaches it; they fail with "reached their budget"
 until you raise it. Set `OFFICE_BUDGET` in `.env` (in $) to do the same for the whole office: once the
 header's total reaches it, no agent starts new tasks or follow-ups until you raise it. Use ◀ ▶ in a desk's dialog to rearrange the office, and **Copy** to hire another
