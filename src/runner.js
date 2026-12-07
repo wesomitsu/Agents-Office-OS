@@ -112,7 +112,7 @@ export function createRunner(store, { complete: call = complete, company = {}, n
       if (!agent) throw new Error('the agent for this task was removed');
       if (agent.offDuty === 'true') throw new Error(`${agent.name} is off duty`);
       const broke = overBudget(agent);
-      if (broke) return store.updateTask(taskId, { status: 'failed', error: broke, finishedAt: new Date().toISOString() });
+      if (broke) return store.updateTask(taskId, { status: 'failed', error: broke, startedAt: '', finishedAt: new Date().toISOString() });
 
       running.add(taskId);
       store.keepPrevious(taskId);

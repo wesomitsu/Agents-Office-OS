@@ -302,6 +302,7 @@ test('an agent over budget does not start new tasks or follow-ups', async () => 
   const reply = await runner.reply(first.id, 'shorter');
   assert.equal(reply.status, 'done');
   assert.match(reply.error, /Follow-up failed: .*budget/);
+  assert.equal((await runner.run(first.id)).startedAt, '', 'a redo blocked by the budget keeps no old start time');
   s.updateAgent('support', { budget: '' });
   assert.equal((await runner.run(s.tasks()[1].id)).status, 'done');
   assert.throws(() => s.updateAgent('support', { budget: 'lots' }), /budget must be/);
