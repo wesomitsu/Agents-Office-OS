@@ -5,9 +5,12 @@ export function createNotifier({ env = process.env, fetch = globalThis.fetch, lo
   if (!url) return async () => {};
   // OFFICE_URL (e.g. https://office.example.com) adds a link that opens the task.
   const office = env.OFFICE_URL?.trim().replace(/\/+$/, '');
+  // NOTIFY_ON=failed: only post when a task fails, for busy offices.
+  const onlyFailed = env.NOTIFY_ON?.trim().toLowerCase() === 'failed';
   const discord = /^https:\/\/(discord|discordapp)\.com\/api\/webhooks\//.test(url);
 
   return async function notify(task, agent) {
+    if (onlyFailed && task.status !== 'failed') return;
     const who = agent ? `${agent.emoji ?? ''} ${agent.name} (${agent.role})`.trim() : 'An agent';
     const head = task.status === 'failed' ? `❌ ${who} couldn't finish "${task.title}": ${task.error}` : `✅ ${who} finished "${task.title}"`;
     const preview = task.status === 'done' && task.output ? `\n\n${task.output.slice(0, 1500)}${task.output.length > 1500 ? '…' : ''}` : '';

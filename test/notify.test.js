@@ -32,6 +32,14 @@ test('uses Discord content and reports failures', async () => {
   assert.equal(calls[0].body.content, '❌ 📣 Sky (Social Media) couldn\'t finish "Fix bug": rate limited');
 });
 
+test('NOTIFY_ON=failed only posts failures', async () => {
+  const { calls, fetch } = capture();
+  const notify = createNotifier({ env: { NOTIFY_WEBHOOK_URL: 'https://hooks.slack.com/x', NOTIFY_ON: 'failed' }, fetch });
+  await notify({ status: 'done', title: 'Launch post', output: 'Hello' }, agent);
+  await notify({ status: 'failed', title: 'Fix bug', error: 'rate limited' }, agent);
+  assert.deepEqual(calls.map((c) => c.body.text), ['❌ 📣 Sky (Social Media) couldn\'t finish "Fix bug": rate limited']);
+});
+
 test('a failing webhook never throws', async () => {
   const warnings = [];
   const notify = createNotifier({
