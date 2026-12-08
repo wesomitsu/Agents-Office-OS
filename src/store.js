@@ -9,9 +9,9 @@ const PRIORITIES = new Set(['high', 'normal', 'low']);
 const REPEATS = new Set(['', 'daily', 'weekdays', 'weekly', 'monthly']);
 
 // Due dates are plain calendar days (YYYY-MM-DD) or empty.
-function checkDue(due) {
+function checkDue(due, what = 'due date') {
   const d = String(due ?? '').trim();
-  if (d && !(/^\d{4}-\d{2}-\d{2}$/.test(d) && !Number.isNaN(Date.parse(d)))) throw new Error(`bad due date "${d}" (use YYYY-MM-DD)`);
+  if (d && !(/^\d{4}-\d{2}-\d{2}$/.test(d) && !Number.isNaN(Date.parse(d)))) throw new Error(`bad ${what} "${d}" (use YYYY-MM-DD)`);
   return d;
 }
 
@@ -203,8 +203,9 @@ export function createStore(path, { backups = 7, today = () => new Date().toISOS
     tasks: () => state.tasks,
     task: (id) => state.tasks.find((t) => t.id === id),
 
-    addTask({ title, details = '', agentId, priority = 'normal', due = '', repeat = '', model = '', tags = [], autoStart = '', then = '' }) {
+    addTask({ title, details = '', agentId, priority = 'normal', due = '', repeat = '', until = '', model = '', tags = [], autoStart = '', then = '' }) {
       due = checkDue(due);
+      until = checkDue(until, 'until date');
       if (then && !agent(then)) throw new Error(`unknown agent "${then}" to hand off to`);
       autoStart = autoStart === true || autoStart === 'true' ? 'true' : '';
       if (autoStart && !due) throw new Error('pick a due date to start a task automatically');
@@ -222,6 +223,7 @@ export function createStore(path, { backups = 7, today = () => new Date().toISOS
         priority,
         due,
         repeat,
+        until,
         model,
         tags,
         autoStart,
@@ -280,6 +282,7 @@ export function createStore(path, { backups = 7, today = () => new Date().toISOS
       if (!t) return null;
       if (changes.status && !STATUSES.has(changes.status)) throw new Error(`bad status "${changes.status}"`);
       if ('due' in changes) changes = { ...changes, due: checkDue(changes.due) };
+      if ('until' in changes) changes = { ...changes, until: checkDue(changes.until, 'until date') };
       if ('model' in changes) changes = { ...changes, model: checkModel(changes.model) };
       if ('tags' in changes) t.tags = checkTags(changes.tags);
       if ('rating' in changes && !['up', 'down', ''].includes(changes.rating)) throw new Error(`bad rating "${changes.rating}" (use up, down or empty)`);
@@ -290,7 +293,7 @@ export function createStore(path, { backups = 7, today = () => new Date().toISOS
       if ('agentId' in changes && !agent(changes.agentId)) throw new Error(`unknown agent "${changes.agentId}"`);
       if ('title' in changes && !String(changes.title).trim()) throw new Error('title is required');
       if (changes.priority && !PRIORITIES.has(changes.priority)) throw new Error(`bad priority "${changes.priority}"`);
-      for (const k of ['status', 'priority', 'due', 'repeat', 'agentId', 'model', 'autoStart', 'then', 'rating', 'output', 'error', 'title', 'details', 'startedAt', 'finishedAt']) if (k in changes) t[k] = String(changes[k]);
+      for (const k of ['status', 'priority', 'due', 'repeat', 'until', 'agentId', 'model', 'autoStart', 'then', 'rating', 'output', 'error', 'title', 'details', 'startedAt', 'finishedAt']) if (k in changes) t[k] = String(changes[k]);
       t.updatedAt = new Date().toISOString();
       save();
       return t;
@@ -347,8 +350,11 @@ export function createStore(path, { backups = 7, today = () => new Date().toISOS
         // Weekdays skip Saturday and Sunday.
         while (t.repeat === 'weekdays' && [0, 6].includes(base.getUTCDay())) base.setUTCDate(base.getUTCDate() + 1);
       }
+      const next = base.toISOString().slice(0, 10);
+      // until (YYYY-MM-DD): the last day a copy may be due on.
+      if (t.until && next > t.until) return null;
       t.nextCreated = true;
-      return this.addTask({ title: t.title, details: t.details, agentId: t.agentId, priority: t.priority, repeat: t.repeat, model: t.model, tags: t.tags, autoStart: t.autoStart, then: t.then, due: base.toISOString().slice(0, 10) });
+      return this.addTask({ title: t.title, details: t.details, agentId: t.agentId, priority: t.priority, repeat: t.repeat, until: t.until ?? '', model: t.model, tags: t.tags, autoStart: t.autoStart, then: t.then, due: next });
     },
 
     // Deleted tasks go to a small trash (the 20 most recent) so they can be undone.
