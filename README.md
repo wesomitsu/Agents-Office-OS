@@ -15,6 +15,7 @@ them work, and read what they hand back.
 - **One model per agent**: put your support agent on a fast, cheap model and your bug fixer on a strong one
 - **Task board**: to do, working, done and needs attention, updated live, with high-priority tasks on top and overdue tasks flagged
 - **Readable results**: formatted output you can copy or download as Markdown, export every task as CSV (with each task's estimated cost), or download every finished result in one Markdown report
+- **Length**: each result shows how many characters and words it has, so you can tell at a glance whether a post or ad fits its limit
 - **Edit**: change a waiting task's title, details, agent, priority, due date or repeat before it runs
 - **Restart-safe**: tasks cut off by a restart or crash move to Needs attention instead of looking busy forever
 - **Stop**: ■ Stop on a working task cancels it (it moves to Needs attention, ready to retry)
