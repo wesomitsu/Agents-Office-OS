@@ -1,5 +1,6 @@
 import { appendFile } from './files.js';
 import { duration } from './duration.js';
+import { textCount } from './count.js';
 import { renderMarkdown } from './markdown.js';
 
 const $ = (s, el = document) => el.querySelector(s);
@@ -208,6 +209,7 @@ function openResult(id) {
   const task = office.tasks.find((x) => x.id === id && x.status === 'done');
   if (!task) return;
   $('#output-title').textContent = task.title;
+  $('#output-count').textContent = textCount(task.output);
   const turns = task.thread?.length > 2 ? task.thread.slice(1) : [{ role: 'assistant', content: task.output }];
   $('#output-body').innerHTML = turns
     .map((m) => (m.role === 'user' ? `<div class="you">You: ${esc(m.content)}</div>` : renderMarkdown(m.content)))
