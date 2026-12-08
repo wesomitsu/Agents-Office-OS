@@ -29,7 +29,7 @@ them work, and read what they hand back.
 - **Text files**: 📎 in the task form (or dropping files on Details) adds text files, like a log, a ticket export or a page's HTML, to the task's details, each under its file name
 - **Task lists**: tick "One task per line" and each line of Details becomes its own task (e.g. one support reply per ticket)
 - **Ask everyone**: pick "📢 Everyone on duty" to give the same task to every agent and compare their answers
-- **Repeating tasks**: set a task to repeat daily, on weekdays, weekly or monthly and the next one is queued when it's done
+- **Repeating tasks**: set a task to repeat daily, on weekdays, weekly or monthly and the next one is queued when it's done; set **Until** to stop after a date (e.g. daily posts for a two-week campaign)
 - **Start on the due date**: tick "Start automatically on the due date" and the task starts by itself once that day comes (checked every minute while the office is open); with a repeat, every copy does the same, so a daily digest runs hands-free
 - **Links to results**: 🔗 Link in a result copies an address (`/#task=<id>`) that opens that result, to bookmark or send to a teammate
 - **Earlier answers**: ↻ Redo keeps the previous result; the 5 most recent are under "Earlier answers" in the result view, so a worse redo never loses a good answer
@@ -174,7 +174,7 @@ work for.
 |---|---|---|
 | `GET` | `/api/health` | `{ ok: true }` for Docker and uptime monitors (no login needed) |
 | `GET` | `/api/office` | Agents, tasks, provider status and estimated total `spend` (`null` until an agent has prices) |
-| `POST` | `/api/tasks` | Create a task `{ title, details, agentId, priority, due, repeat, autoStart, then }` (`high`/`normal`/`low`, due as `YYYY-MM-DD`, repeat `daily`/`weekdays`/`weekly`/`monthly`, `autoStart: true` starts it on its due date, `then` is the agent id that gets the result when it's done, `run: true` starts it right away) |
+| `POST` | `/api/tasks` | Create a task `{ title, details, agentId, priority, due, repeat, until, autoStart, then }` (`high`/`normal`/`low`, due as `YYYY-MM-DD`, repeat `daily`/`weekdays`/`weekly`/`monthly`, `until` as `YYYY-MM-DD` is the last day a repeat may be due, `autoStart: true` starts it on its due date, `then` is the agent id that gets the result when it's done, `run: true` starts it right away) |
 | `GET` | `/api/tasks` | `{ tasks }`: every task, newest first, with `waiting` and `cost`; filter with `?status=done`, `?agentId=<id>`, `?tag=launch` and `?q=pricing` (text in the title, details or result) |
 | `GET` | `/api/tasks/:id` | One task: its `status` (`todo`/`working`/`done`/`failed`), `output`, `error`, `waiting` (queued for a free slot) and estimated `cost`; poll it after creating a task from a script, or add `?wait=60` to get the answer once the task stops running (up to 60 seconds) |
 | `POST` | `/api/tasks/:id/run` | Start (or redo) a task |

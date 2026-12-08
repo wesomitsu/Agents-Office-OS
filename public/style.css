@@ -168,7 +168,8 @@ dialog h3 { margin: 0 0 4px; }
 label { display: grid; gap: 4px; font-size: 13px; color: var(--muted); flex: 1; }
 label.small { flex: 0 0 80px; }
 label.check { display: flex; align-items: center; gap: 8px; }
-.row { display: flex; gap: 10px; }
+.row { display: flex; flex-wrap: wrap; gap: 10px; }
+.row > label:not([class]) { flex: 1 1 160px; }
 input, select, textarea { font: inherit; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; width: 100%; }
 label.check input { width: auto; }
 .actions { display: flex; justify-content: flex-end; gap: 8px; }

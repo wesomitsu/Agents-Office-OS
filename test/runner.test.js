@@ -435,3 +435,14 @@ test('an office saved before usage totals starts from its tasks', () => {
   assert.equal(s.stats().x.tokensIn, 5);
   assert.equal(s.stats().x.tokensOut, 7);
 });
+
+test('a repeating task stops after its until date', () => {
+  const s = createStore(join(mkdtempSync(join(tmpdir(), 'office-')), 'office.json'));
+  const t = s.addTask({ title: 'Campaign post', agentId: 'marketing', repeat: 'daily', due: '2026-11-02', until: '2026-11-03' });
+  s.updateTask(t.id, { status: 'done' });
+  const next = s.scheduleNext(t.id);
+  assert.deepEqual([next.due, next.until], ['2026-11-03', '2026-11-03']);
+  s.updateTask(next.id, { status: 'done' });
+  assert.equal(s.scheduleNext(next.id), null);
+  assert.throws(() => s.updateTask(next.id, { until: 'soon' }), /bad until date/);
+});
