@@ -26,7 +26,7 @@ export function createApp({ store, runner, env = process.env }) {
   const routes = [
     ['GET', /^\/api\/office$/, () => ({ company: company(), providers: providerStatus(env), templates: AGENT_TEMPLATES, agents: store.agents(), ...spendAndStats(store), waiting: runner.waitingIds?.() ?? [], activity: store.activity().slice(0, 30), tasks: store.tasks() })],
     ['GET', /^\/api\/tasks\.csv$/, () => ({ raw: tasksCsv(store), type: 'text/csv; charset=utf-8', filename: 'agents-office-tasks.csv' })],
-    ['GET', /^\/api\/results\.md$/, () => ({ raw: resultsMarkdown(store), type: 'text/markdown; charset=utf-8', filename: 'agents-office-results.md' })],
+    ['GET', /^\/api\/results\.md$/, (_, __, url) => ({ raw: resultsMarkdown(store, taskFilter(url)), type: 'text/markdown; charset=utf-8', filename: 'agents-office-results.md' })],
     ['PUT', /^\/api\/company$/, (_, body) => (store.setCompany(body), company())],
     ['GET', /^\/api\/export$/, () => ({ app: 'agents-office-os', version: 1, agents: store.agents() })],
     ['POST', /^\/api\/import$/, (_, body) => ({ agents: store.importAgents(body.agents) })],
@@ -62,14 +62,11 @@ export function createApp({ store, runner, env = process.env }) {
       'GET',
       /^\/api\/tasks$/,
       (_, __, url) => {
-        // Tasks for scripts, newest first, filtered by ?status=, ?agentId=, ?tag= and ?q=
-        // (text in the title, details or result, like the board's search).
-        const q = Object.fromEntries(url.searchParams);
+        // Tasks for scripts, newest first, filtered like the board (see taskFilter).
         const waiting = runner.waitingIds?.() ?? [];
-        const text = q.q?.toLowerCase();
         const tasks = store
           .tasks()
-          .filter((t) => (!q.status || t.status === q.status) && (!q.agentId || t.agentId === q.agentId) && (!q.tag || t.tags?.includes(q.tag.toLowerCase())) && (!text || `${t.title}\n${t.details}\n${t.output ?? ''}`.toLowerCase().includes(text)))
+          .filter(taskFilter(url))
           .map((t) => ({ ...t, waiting: waiting.includes(t.id), cost: t.usage ? costOf(store.agent(t.agentId), t.usage) : null }));
         return { tasks };
       },
@@ -327,8 +324,19 @@ export function tasksCsv(store) {
 }
 
 // Every finished result in one Markdown file, newest first, to read or share.
-export function resultsMarkdown(store) {
-  const done = store.tasks().filter((t) => t.status === 'done' && t.output)
+// ?status=, ?agentId=, ?tag= and ?q= (text in the title, details, result or #tags, like the board's search).
+function taskFilter(url) {
+  const q = Object.fromEntries(url.searchParams);
+  const text = q.q?.toLowerCase();
+  return (t) =>
+    (!q.status || t.status === q.status) &&
+    (!q.agentId || t.agentId === q.agentId) &&
+    (!q.tag || t.tags?.includes(q.tag.toLowerCase())) &&
+    (!text || `${t.title}\n${t.details}\n${t.output ?? ''}\n${(t.tags ?? []).map((x) => `#${x}`).join(' ')}`.toLowerCase().includes(text));
+}
+
+export function resultsMarkdown(store, keep = () => true) {
+  const done = store.tasks().filter((t) => t.status === 'done' && t.output && keep(t))
     .sort((a, b) => String(b.finishedAt ?? '').localeCompare(String(a.finishedAt ?? '')));
   const parts = done.map((t) => {
     const a = store.agent(t.agentId);
