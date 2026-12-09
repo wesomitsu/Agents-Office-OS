@@ -202,6 +202,23 @@ test('downloads finished results as one Markdown report', async () => {
   });
 });
 
+test('the results report takes the board filters', async () => {
+  await withServer(async (api, base) => {
+    for (const [title, agentId, tags] of [['Launch post', 'social', ['launch']], ['Launch reply', 'support', []], ['Other', 'support', []]]) {
+      const t = (await api('POST', '/api/tasks', { title, agentId, tags })).data;
+      await api('POST', `/api/tasks/${t.id}/run`);
+    }
+    for (let i = 0; i < 50 && (await api('GET', '/api/office')).data.tasks.some((x) => x.status !== 'done'); i++) await new Promise((r) => setTimeout(r, 20));
+    const titles = async (query) => [...(await (await fetch(`${base}/api/results.md${query}`)).text()).matchAll(/^## (.*)$/gm)].map((m) => m[1]).sort();
+    assert.deepEqual(await titles(''), ['Launch post', 'Launch reply', 'Other']);
+    assert.deepEqual(await titles('?agentId=support'), ['Launch reply', 'Other']);
+    assert.deepEqual(await titles('?q=launch'), ['Launch post', 'Launch reply']);
+    assert.deepEqual(await titles('?q=%23launch'), ['Launch post']);
+    assert.deepEqual(await titles('?agentId=support&q=launch'), ['Launch reply']);
+    assert.match(await (await fetch(`${base}/api/results.md?q=nothing`)).text(), /No finished tasks yet/);
+  });
+});
+
 test('starts all waiting tasks, skipping off-duty agents', async () => {
   await withServer(async (api) => {
     await api('POST', '/api/tasks', { title: 'a', agentId: 'support' });
