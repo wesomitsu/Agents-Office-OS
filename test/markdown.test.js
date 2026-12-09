@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { renderMarkdown } from '../public/markdown.js';
+import { plainText, renderMarkdown } from '../public/markdown.js';
 
 test('renders headings, lists, emphasis, code and links', () => {
   const html = renderMarkdown('## Plan\n\n1. Draft **post**\n2. Use `#launch`\n\n- one\n- *two*\n\nSee [docs](https://example.com).\n\n```js\nconst a = 1 < 2;\n```');
@@ -16,4 +16,9 @@ test('never lets output inject HTML or script links', () => {
   assert.ok(!html.includes('<img'));
   assert.ok(!html.includes('href="javascript'));
   assert.match(html, /<code>&lt;b&gt;<\/code>/);
+});
+
+test('plainText drops Markdown marks but keeps the words and links', () => {
+  const md = '## Plan\n\n* Draft **post** with `#launch`\n1. *Soon*\n\nSee [docs](https://example.com).\n\n```\nkeep **this**\n```';
+  assert.equal(plainText(md), 'Plan\n\n- Draft post with #launch\n1. Soon\n\nSee docs (https://example.com).\n\nkeep **this**');
 });

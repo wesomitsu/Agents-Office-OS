@@ -63,3 +63,29 @@ export function renderMarkdown(src) {
   flushList();
   return out.join('\n');
 }
+
+// The same text without Markdown marks, for pasting where formatting isn't
+// understood (a social post, a form field): **bold** becomes bold, links keep their address.
+export function plainText(src) {
+  let inCode = false;
+  return String(src ?? '')
+    .replace(/\r\n?/g, '\n')
+    .split('\n')
+    .flatMap((line) => {
+      if (/^```/.test(line)) {
+        inCode = !inCode;
+        return [];
+      }
+      if (inCode) return [line];
+      return [
+        line
+          .replace(/^#{1,4}\s+/, '')
+          .replace(/^(\s*)\*(\s+)/, '$1-$2')
+          .replace(/`([^`]+)`/g, '$1')
+          .replace(/\*\*([^*]+)\*\*/g, '$1')
+          .replace(/(^|[^*])\*([^*\s][^*]*)\*/g, '$1$2')
+          .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '$1 ($2)'),
+      ];
+    })
+    .join('\n');
+}

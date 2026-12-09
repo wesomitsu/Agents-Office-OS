@@ -14,7 +14,7 @@ them work, and read what they hand back.
 - **Bring any AI**: Anthropic (Claude), any OpenAI-compatible API (OpenAI, OpenRouter, Groq, Together, a local Ollama), or the built-in demo
 - **One model per agent**: put your support agent on a fast, cheap model and your bug fixer on a strong one
 - **Task board**: to do, working, done and needs attention, updated live, with high-priority tasks on top and overdue tasks flagged
-- **Readable results**: formatted output you can copy or download as Markdown, export every task as CSV (with each task's estimated cost), or download every finished result in one Markdown report
+- **Readable results**: formatted output you can download as Markdown or copy (it pastes with its formatting into docs and email, and as clean text without `**` or `#` into a social post or form field), export every task as CSV (with each task's estimated cost), or download every finished result in one Markdown report
 - **Length**: each result shows how many characters and words it has, so you can tell at a glance whether a post or ad fits its limit
 - **Edit**: change a waiting task's title, details, agent, priority, due date or repeat before it runs
 - **Restart-safe**: tasks cut off by a restart or crash move to Needs attention instead of looking busy forever
