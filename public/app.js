@@ -1,7 +1,7 @@
 import { appendFile } from './files.js';
 import { duration } from './duration.js';
 import { textCount } from './count.js';
-import { renderMarkdown } from './markdown.js';
+import { plainText, renderMarkdown } from './markdown.js';
 
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -598,7 +598,13 @@ const openFromHash = () => {
 };
 addEventListener('hashchange', openFromHash);
 
-$('#copy-output').addEventListener('click', () => navigator.clipboard?.writeText($('#output-body').dataset.raw ?? ''));
+// Formatted for docs and email, plain text (no ** or #) for social posts and form fields.
+$('#copy-output').addEventListener('click', () => {
+  const raw = $('#output-body').dataset.raw ?? '';
+  const types = { 'text/html': renderMarkdown(raw), 'text/plain': plainText(raw) };
+  if (!window.ClipboardItem) return navigator.clipboard?.writeText(types['text/plain']);
+  navigator.clipboard?.write([new ClipboardItem(Object.fromEntries(Object.entries(types).map(([k, v]) => [k, new Blob([v], { type: k })])))]);
+});
 
 const tick = () => ($('#clock').textContent = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
 tick();
