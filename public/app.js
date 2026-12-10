@@ -121,9 +121,10 @@ function render() {
   if (!agents.some((a) => a.id === filter)) filter = '';
   f.value = filter;
   try { localStorage.setItem('board', JSON.stringify({ filter, search })); } catch {}
-  // The report holds what the board shows: this agent's and this search's results.
+  // The exports hold what the board shows: this agent's and this search's tasks.
   const only = new URLSearchParams(Object.entries({ agentId: filter, q: search }).filter(([, v]) => v));
   $('#results-md').href = `/api/results.md${only.size ? `?${only}` : ''}`;
+  $('#tasks-csv').href = `/api/tasks.csv${only.size ? `?${only}` : ''}`;
 
   $('#activity').innerHTML = (office.activity ?? [])
     .map((e) => `<li><time datetime="${esc(e.at)}">${esc(new Date(e.at).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }))}</time> ${esc(e.text)}</li>`)

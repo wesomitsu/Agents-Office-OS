@@ -25,7 +25,7 @@ export function createApp({ store, runner, env = process.env }) {
 
   const routes = [
     ['GET', /^\/api\/office$/, () => ({ company: company(), providers: providerStatus(env), templates: AGENT_TEMPLATES, agents: store.agents(), ...spendAndStats(store), waiting: runner.waitingIds?.() ?? [], activity: store.activity().slice(0, 30), tasks: store.tasks() })],
-    ['GET', /^\/api\/tasks\.csv$/, () => ({ raw: tasksCsv(store), type: 'text/csv; charset=utf-8', filename: 'agents-office-tasks.csv' })],
+    ['GET', /^\/api\/tasks\.csv$/, (_, __, url) => ({ raw: tasksCsv(store, taskFilter(url)), type: 'text/csv; charset=utf-8', filename: 'agents-office-tasks.csv' })],
     ['GET', /^\/api\/results\.md$/, (_, __, url) => ({ raw: resultsMarkdown(store, taskFilter(url)), type: 'text/markdown; charset=utf-8', filename: 'agents-office-results.md' })],
     ['PUT', /^\/api\/company$/, (_, body) => (store.setCompany(body), company())],
     ['GET', /^\/api\/export$/, () => ({ app: 'agents-office-os', version: 1, agents: store.agents() })],
@@ -308,14 +308,14 @@ function authorized(req, password) {
 
 // One row per task, for spreadsheets. Cells that start with = + - @ get a leading
 // apostrophe so a spreadsheet never runs model output as a formula.
-export function tasksCsv(store) {
+export function tasksCsv(store, keep = () => true) {
   const cell = (v) => {
     let s = String(v ?? '');
     if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`;
     return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
   };
   const head = ['title', 'agent', 'role', 'status', 'priority', 'due', 'created', 'finished', 'tokens', 'details', 'result', 'error', 'cost_usd'];
-  const rows = store.tasks().map((t) => {
+  const rows = store.tasks().filter(keep).map((t) => {
     const a = store.agent(t.agentId);
     return [t.title, a?.name ?? '', a?.role ?? '', t.status, t.priority ?? '', t.due ?? '', t.createdAt, t.finishedAt ?? '',
       (t.usage?.input ?? 0) + (t.usage?.output ?? 0), t.details, t.output, t.error, t.usage ? costOf(a, t.usage) : ''];
@@ -323,8 +323,7 @@ export function tasksCsv(store) {
   return '\ufeff' + [head, ...rows].map((r) => r.map(cell).join(',')).join('\r\n') + '\r\n';
 }
 
-// Every finished result in one Markdown file, newest first, to read or share.
-// ?status=, ?agentId=, ?tag= and ?q= (text in the title, details, result or #tags, like the board's search).
+// The exports' filters, like the board's: ?status=, ?agentId=, ?tag= and ?q= (text in the title, details, result or #tags, like the board's search).
 function taskFilter(url) {
   const q = Object.fromEntries(url.searchParams);
   const text = q.q?.toLowerCase();
@@ -335,6 +334,7 @@ function taskFilter(url) {
     (!text || `${t.title}\n${t.details}\n${t.output ?? ''}\n${(t.tags ?? []).map((x) => `#${x}`).join(' ')}`.toLowerCase().includes(text));
 }
 
+// Every finished result in one Markdown file, newest first, to read or share.
 export function resultsMarkdown(store, keep = () => true) {
   const done = store.tasks().filter((t) => t.status === 'done' && t.output && keep(t))
     .sort((a, b) => String(b.finishedAt ?? '').localeCompare(String(a.finishedAt ?? '')));
