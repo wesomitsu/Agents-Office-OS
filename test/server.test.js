@@ -506,3 +506,17 @@ test('deleting a running task stops it', async () => {
     server.close();
   }
 });
+
+test('the CSV export takes the board filters', async () => {
+  await withServer(async (api, base) => {
+    await api('POST', '/api/tasks', { title: 'Launch post', agentId: 'social', tags: ['launch'] });
+    await api('POST', '/api/tasks', { title: 'Launch reply', agentId: 'support' });
+    await api('POST', '/api/tasks', { title: 'Other', agentId: 'support' });
+    const titles = async (query) => (await (await fetch(`${base}/api/tasks.csv${query}`)).text()).trim().split('\r\n').slice(1).map((l) => l.split(',')[0]).sort();
+    assert.deepEqual(await titles(''), ['Launch post', 'Launch reply', 'Other']);
+    assert.deepEqual(await titles('?agentId=support'), ['Launch reply', 'Other']);
+    assert.deepEqual(await titles('?agentId=support&q=launch'), ['Launch reply']);
+    assert.deepEqual(await titles('?tag=launch'), ['Launch post']);
+    assert.deepEqual(await titles('?q=nothing'), []);
+  });
+});
