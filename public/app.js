@@ -430,6 +430,16 @@ $('#retry-failed').addEventListener('click', async () => {
   }
 });
 
+$('#stop-all').addEventListener('click', async () => {
+  if (!confirm('Stop every running task? They move to Needs attention, ready to retry.')) return;
+  try {
+    await api('POST', '/api/tasks/stop-all', { agentId: filter });
+    await refresh();
+  } catch (err) {
+    alert(err.message);
+  }
+});
+
 $('#start-all').addEventListener('click', async () => {
   try {
     const r = await api('POST', '/api/tasks/start-all', { agentId: filter });

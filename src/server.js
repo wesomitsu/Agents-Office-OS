@@ -137,6 +137,10 @@ export function createApp({ store, runner, env = process.env }) {
         return { started, skipped };
       },
     ],
+    // Stops every running or queued task (optionally one agent's), e.g. when a batch was a mistake.
+    ['POST', /^\/api\/tasks\/stop-all$/, (_, body) => ({
+      stopped: store.tasks().filter((t) => t.status === 'working' && (!body.agentId || t.agentId === body.agentId) && runner.stop(t.id)).length,
+    })],
     ['POST', /^\/api\/tasks\/clear-done$/, (_, body) => ({ removed: store.clearDone(body.agentId || undefined) })],
     [
       'GET',
