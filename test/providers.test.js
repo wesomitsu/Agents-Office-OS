@@ -118,7 +118,11 @@ test('passes an output cap to both providers', async () => {
   let body;
   const fetch = async (_, i) => ((body = JSON.parse(i.body)), { ok: true, json: async () => ({ choices: [] }) });
   await complete({ provider: 'openai', ...ask, maxTokens: 500 }, { env: { OPENAI_API_KEY: 'x' }, fetch });
-  assert.equal(body.max_tokens, 500);
-  await complete({ provider: 'openai', ...ask }, { env: { OPENAI_API_KEY: 'x' }, fetch });
+  assert.equal(body.max_completion_tokens, 500);
   assert.equal('max_tokens' in body, false);
+  await complete({ provider: 'openai', ...ask, maxTokens: 500 }, { env: { OPENAI_BASE_URL: 'http://localhost:11434/v1' }, fetch });
+  assert.equal(body.max_tokens, 500);
+  assert.equal('max_completion_tokens' in body, false);
+  await complete({ provider: 'openai', ...ask }, { env: { OPENAI_API_KEY: 'x' }, fetch });
+  assert.equal('max_tokens' in body || 'max_completion_tokens' in body, false);
 });

@@ -74,6 +74,9 @@ export async function complete({ provider, model, system, prompt, history = [], 
 
   // OpenAI-compatible chat completions
   const base = (env.OPENAI_BASE_URL || 'https://api.openai.com/v1').replace(/\/+$/, '');
+  // OpenAI's reasoning models (gpt-5, o-series) refuse max_tokens and take
+  // max_completion_tokens; other compatible APIs (Ollama, Groq...) only know max_tokens.
+  const capField = new URL(base).hostname === 'api.openai.com' ? 'max_completion_tokens' : 'max_tokens';
   const res = await withRetries(() => fetch(`${base}/chat/completions`, {
     method: 'POST',
     headers: {
@@ -82,7 +85,7 @@ export async function complete({ provider, model, system, prompt, history = [], 
     },
     body: JSON.stringify({
       model: useModel,
-      ...(Number(maxTokens) ? { max_tokens: Number(maxTokens) } : {}),
+      ...(Number(maxTokens) ? { [capField]: Number(maxTokens) } : {}),
       messages: [
         { role: 'system', content: system },
         ...history,
