@@ -18,7 +18,7 @@ them work, and read what they hand back.
 - **Length**: each result shows how many characters and words it has, so you can tell at a glance whether a post or ad fits its limit
 - **Edit**: change a waiting task's title, details, agent, priority, due date or repeat before it runs
 - **Restart-safe**: tasks cut off by a restart or crash move to Needs attention instead of looking busy forever
-- **Stop**: ■ Stop on a working task cancels it (it moves to Needs attention, ready to retry)
+- **Stop**: ■ Stop on a working task cancels it (it moves to Needs attention, ready to retry); **Stop all** on the Working column stops every running or queued task at once (only the shown agent's when filtered)
 - **Undo**: deleted a task by mistake? Click Undo in the bar that appears
 - **Duplicate**: copy any task into the new-task form to tweak and reuse it
 - **Remembers your view**: the board's search and agent filter stay put when you reload
@@ -188,6 +188,7 @@ work for.
 | `POST` | `/api/tasks/bulk` | One task per item `{ title, items, agentId, ..., run? }`, each item as the details (at most 50) |
 | `POST` | `/api/tasks/retry-failed` | Retry every failed task `{ agentId? }` |
 | `POST` | `/api/tasks/start-all` | Start every waiting task `{ agentId? }` (off-duty agents are skipped) |
+| `POST` | `/api/tasks/stop-all` | Stop every running or queued task `{ agentId? }`, returns `{ stopped }` |
 | `POST` | `/api/tasks/clear-done` | Delete finished tasks `{ agentId? }` |
 | `GET` | `/api/tasks.csv` | Download every task as a spreadsheet; narrow it with `?status=`, `?agentId=`, `?tag=` and `?q=` like `/api/tasks` |
 | `GET` | `/api/results.md` | Download every finished result, newest first, as one Markdown file; narrow it with `?agentId=`, `?tag=` and `?q=` like `/api/tasks` |

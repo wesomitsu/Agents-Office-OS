@@ -520,3 +520,26 @@ test('the CSV export takes the board filters', async () => {
     assert.deepEqual(await titles('?q=nothing'), []);
   });
 });
+
+test('stop-all stops running and queued tasks, optionally one agent\'s', async () => {
+  const store = createStore(join(mkdtempSync(join(tmpdir(), 'office-')), 'office.json'));
+  const runner = createRunner(store, { complete: () => new Promise(() => {}), maxConcurrent: 1 });
+  const server = createServer(createApp({ store, runner, env: {} }));
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  const post = async (path, body) => (await fetch(`http://127.0.0.1:${server.address().port}${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })).json();
+  try {
+    const [a, b, c] = ['support', 'bugs', 'support'].map((agentId, i) => store.addTask({ title: `t${i}`, agentId }));
+    for (const t of [a, b, c]) runner.run(t.id).catch(() => {});
+    assert.deepEqual(runner.waitingIds().sort(), [b.id, c.id].sort());
+    assert.deepEqual(await post('/api/tasks/stop-all', { agentId: 'support' }), { stopped: 2 });
+    await new Promise((r) => setTimeout(r, 20));
+    assert.deepEqual([a, b, c].map((t) => store.task(t.id).status), ['failed', 'working', 'failed']);
+    assert.equal(store.task(a.id).error, 'Stopped');
+    assert.deepEqual(await post('/api/tasks/stop-all', {}), { stopped: 1 });
+    await new Promise((r) => setTimeout(r, 20));
+    assert.equal(store.task(b.id).status, 'failed');
+    assert.deepEqual(await post('/api/tasks/stop-all', {}), { stopped: 0 });
+  } finally {
+    server.close();
+  }
+});
