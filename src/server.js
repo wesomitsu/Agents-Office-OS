@@ -351,11 +351,16 @@ export function resultsMarkdown(store, keep = () => true) {
 }
 
 async function readJson(req) {
-  let raw = '';
+  // Join the bytes before decoding: a character like é or an emoji can be split
+  // across two chunks, and decoding each chunk alone would turn it into �.
+  const chunks = [];
+  let size = 0;
   for await (const chunk of req) {
-    raw += chunk;
-    if (raw.length > 1_000_000) throw new Error('request too large');
+    size += chunk.length;
+    if (size > 1_000_000) throw new Error('request too large');
+    chunks.push(chunk);
   }
+  const raw = Buffer.concat(chunks).toString('utf8');
   if (!raw) return {};
   try {
     return JSON.parse(raw);

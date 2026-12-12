@@ -543,3 +543,22 @@ test('stop-all stops running and queued tasks, optionally one agent\'s', async (
     server.close();
   }
 });
+
+test('keeps characters that arrive split across two chunks', async () => {
+  await withServer(async (api, base) => {
+    const { request } = await import('node:http');
+    const body = Buffer.from(JSON.stringify({ title: 'Café ☕', agentId: 'support' }));
+    const cut = body.indexOf(Buffer.from('☕')) + 1; // in the middle of the emoji's bytes
+    const status = await new Promise((resolve, reject) => {
+      const req = request(`${base}/api/tasks`, { method: 'POST', headers: { 'Content-Type': 'application/json' } }, (res) => {
+        res.resume();
+        resolve(res.statusCode);
+      });
+      req.on('error', reject);
+      req.write(body.subarray(0, cut));
+      setTimeout(() => req.end(body.subarray(cut)), 50);
+    });
+    assert.equal(status, 201);
+    assert.equal((await api('GET', '/api/tasks')).data.tasks[0].title, 'Café ☕');
+  });
+});
