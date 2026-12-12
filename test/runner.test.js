@@ -446,3 +446,21 @@ test('a repeating task stops after its until date', () => {
   assert.equal(s.scheduleNext(next.id), null);
   assert.throws(() => s.updateTask(next.id, { until: 'soon' }), /bad until date/);
 });
+
+test('an empty answer fails the task, and a follow-up keeps the earlier answer', async () => {
+  const s = store();
+  const t = s.addTask({ title: 'Post', agentId: 'social' });
+  let reply = { text: '', usage: { input: 5, output: 100 }, cutOff: true };
+  const runner = createRunner(s, { complete: async () => reply });
+  const failed = await runner.run(t.id);
+  assert.equal(failed.status, 'failed');
+  assert.match(failed.error, /max answer length ran out/);
+  assert.deepEqual(failed.usage, { input: 5, output: 100 });
+
+  reply = { text: 'First draft', usage: { input: 1, output: 1 } };
+  await runner.run(t.id);
+  reply = { text: '  ', usage: { input: 1, output: 1 } };
+  const after = await runner.reply(t.id, 'shorter');
+  assert.equal(after.output, 'First draft');
+  assert.equal(after.error, 'Follow-up failed: The model returned an empty answer');
+});
