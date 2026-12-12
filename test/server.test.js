@@ -562,3 +562,18 @@ test('keeps characters that arrive split across two chunks', async () => {
     assert.equal((await api('GET', '/api/tasks')).data.tasks[0].title, 'Café ☕');
   });
 });
+
+test('the server exits cleanly on SIGTERM (docker stop)', async () => {
+  const { spawn } = await import('node:child_process');
+  const dir = mkdtempSync(join(tmpdir(), 'office-'));
+  const child = spawn(process.execPath, ['src/server.js'], {
+    cwd: new URL('..', import.meta.url),
+    env: { PATH: process.env.PATH, PORT: '0', OFFICE_DATA: join(dir, 'office.json') },
+    stdio: ['ignore', 'pipe', 'inherit'],
+  });
+  await new Promise((r) => child.stdout.once('data', r));
+  child.kill('SIGTERM');
+  const [code, signal] = await new Promise((r) => child.once('exit', (c, s) => r([c, s])));
+  assert.equal(signal, null);
+  assert.equal(code, 0);
+});

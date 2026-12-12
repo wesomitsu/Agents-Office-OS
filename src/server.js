@@ -427,6 +427,11 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   if (!['127.0.0.1', 'localhost', '::1'].includes(host) && !process.env.OFFICE_PASSWORD) {
     console.warn('Warning: the office is reachable from other machines without a password. Set OFFICE_PASSWORD.');
   }
+  // In Docker the office runs as PID 1, which ignores SIGTERM unless it's handled,
+  // so `docker stop` would wait 10 seconds and then kill it. The store saves on every
+  // change, so exiting right away loses nothing; running tasks move to Needs attention
+  // on the next start.
+  for (const signal of ['SIGTERM', 'SIGINT']) process.on(signal, () => process.exit(0));
   createServer(createApp({ store, runner })).listen(port, host, () => {
     console.log(`Agents Office OS is open at http://${host === '127.0.0.1' ? 'localhost' : host}:${port}`);
   });
