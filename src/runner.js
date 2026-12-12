@@ -83,6 +83,14 @@ export function createRunner(store, { complete: call = complete, company = {}, n
   // A cut-off answer still counts as done, with a note so it isn't used as if complete.
   const cutNote = (cutOff) => (cutOff ? 'The answer was cut off at the max answer length. Raise it on the desk, or reply "continue".' : '');
 
+  // An empty answer (e.g. a reasoning model that spent the whole max length thinking)
+  // fails instead of replacing the result with nothing. Its tokens still count.
+  function nonEmpty(taskId, { text, usage, cutOff }) {
+    if (String(text ?? '').trim()) return;
+    store.addUsage(taskId, usage);
+    throw new Error(cutOff ? 'The answer was empty: the max answer length ran out before any text. Raise it on the desk.' : 'The model returned an empty answer');
+  }
+
   // Once an agent's estimated spend reaches its budget, its tasks don't start.
   // officeBudget (OFFICE_BUDGET): the same for the whole office's estimated spend.
   function overBudget(agent) {
@@ -119,7 +127,9 @@ export function createRunner(store, { complete: call = complete, company = {}, n
       store.updateTask(taskId, { status: 'working', error: '', startedAt: new Date().toISOString(), finishedAt: '' });
       try {
         const { system, prompt } = buildPrompt(agent, task, typeof company === 'function' ? company() : company);
-        const { text, usage, provider, cutOff } = await guarded(taskId, () => callWithBackups({ provider: agent.provider, model: task.model || agent.model, maxTokens: agent.maxTokens, system, prompt }));
+        const answer = await guarded(taskId, () => callWithBackups({ provider: agent.provider, model: task.model || agent.model, maxTokens: agent.maxTokens, system, prompt }));
+        nonEmpty(taskId, answer);
+        const { text, usage, provider, cutOff } = answer;
         if (provider !== agent.provider) store.log(`${agent.name} used backup provider ${provider} for "${task.title}"`);
         store.addUsage(taskId, usage);
         store.setThread(taskId, [
@@ -160,7 +170,9 @@ export function createRunner(store, { complete: call = complete, company = {}, n
       store.updateTask(taskId, { status: 'working', error: '', startedAt: new Date().toISOString(), finishedAt: '' });
       try {
         const { system } = buildPrompt(agent, task, typeof company === 'function' ? company() : company);
-        const { text, usage, cutOff } = await guarded(taskId, () => callWithBackups({ provider: agent.provider, model: task.model || agent.model, maxTokens: agent.maxTokens, system, prompt: message, history }));
+        const answer = await guarded(taskId, () => callWithBackups({ provider: agent.provider, model: task.model || agent.model, maxTokens: agent.maxTokens, system, prompt: message, history }));
+        nonEmpty(taskId, answer);
+        const { text, usage, cutOff } = answer;
         store.addUsage(taskId, usage);
         store.setThread(taskId, [...history, { role: 'user', content: message }, { role: 'assistant', content: text }]);
         return store.updateTask(taskId, { status: 'done', output: text, error: cutNote(cutOff), finishedAt: new Date().toISOString() });
