@@ -20,7 +20,10 @@ export function createNotifier({ env = process.env, fetch = globalThis.fetch, lo
       const res = await fetch(url, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(discord ? { content: link ? (head + preview).slice(0, 1990 - link.length) + link : text.slice(0, 1990) } : { text }),
+        // Agent output is model text: never let an "@everyone" or "<!channel>" in it ping the whole channel.
+        body: JSON.stringify(discord
+          ? { content: link ? (head + preview).slice(0, 1990 - link.length) + link : text.slice(0, 1990), allowed_mentions: { parse: [] } }
+          : { text: text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') }),
       });
       if (!res.ok) log.warn(`Notification webhook returned ${res.status}`);
     } catch (err) {

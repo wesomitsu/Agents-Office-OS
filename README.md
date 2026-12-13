@@ -141,7 +141,7 @@ Set `NOTIFY_WEBHOOK_URL` to a Slack or Discord incoming-webhook URL and the
 office posts a message (with a preview of the result) whenever a task finishes
 or fails, and when an agent answers a follow-up (or can't). Set `OFFICE_URL` (the address you open the office at) and each
 message ends with a link that opens that task's result. Set `NOTIFY_ON=failed`
-to only hear about tasks that fail, when a busy office would flood the channel.
+to only hear about tasks that fail, when a busy office would flood the channel. An `@everyone`, `@here` or `<!channel>` in a task or its result is posted as plain text, so an agent's draft can't ping the whole channel.
 
 Set `COMPANY_NAME` and `COMPANY_ABOUT` in `.env` and every agent knows who they
 work for.
