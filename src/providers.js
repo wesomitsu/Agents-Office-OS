@@ -108,14 +108,20 @@ function demoReply(system, prompt) {
   return `[demo reply from ${role}]\n\nI'd start on "${prompt.split('\n')[0].slice(0, 80)}" like this:\n1. Clarify the goal and audience\n2. Draft the work\n3. Review it and hand it back\n\nAdd an API key in .env and pick a real provider to get real answers.`;
 }
 
-// Retries a request when the API says it's busy (429) or briefly down (5xx),
-// waiting 1s, 2s, then 4s, or as long as a Retry-After header asks (up to 30s).
-// The Anthropic SDK already retries on its own, so this is for OpenAI-compatible APIs.
+// Retries a request when the API says it's busy (429), is briefly down (5xx) or
+// the connection fails (reset, refused, DNS), waiting 1s, 2s, then 4s, or as long
+// as a Retry-After header asks (up to 30s), like the Anthropic SDK does on its own.
 export async function withRetries(send, { tries = 4, wait } = {}) {
   const base = wait === undefined ? 1000 : Number(wait);
   for (let attempt = 1; ; attempt++) {
-    const res = await send();
-    const retryable = res.status === 429 || res.status >= 500;
+    let res;
+    try {
+      res = await send();
+    } catch (err) {
+      if (attempt >= tries) throw err;
+      res = { status: 0 };
+    }
+    const retryable = res.status === 0 || res.status === 429 || res.status >= 500;
     if (!retryable || attempt >= tries) return res;
     const after = Number(res.headers?.get?.('retry-after'));
     const ms = Number.isFinite(after) && after > 0 ? Math.min(after * 1000, 30_000) : base * 2 ** (attempt - 1);
