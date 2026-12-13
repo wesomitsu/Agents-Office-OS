@@ -108,6 +108,20 @@ test('openai-compatible: retries busy responses, then gives up', async () => {
   assert.equal(bad, 1); // client errors are not retried
 });
 
+test('openai-compatible: retries a dropped connection, then gives up', async () => {
+  const env = { OPENAI_API_KEY: 'x', RETRY_WAIT_MS: '0' };
+  let calls = 0;
+  const dropsOnce = async () => {
+    if (++calls === 1) throw new TypeError('fetch failed');
+    return { ok: true, status: 200, json: async () => ({ choices: [{ message: { content: 'done' } }] }) };
+  };
+  assert.equal((await complete({ provider: 'openai', ...ask }, { env, fetch: dropsOnce })).text, 'done');
+  let tries = 0;
+  const offline = async () => { tries++; throw new TypeError('fetch failed'); };
+  await assert.rejects(complete({ provider: 'openai', ...ask }, { env, fetch: offline }), /fetch failed/);
+  assert.equal(tries, 4);
+});
+
 test('passes an output cap to both providers', async () => {
   let sent;
   const anthropic = { beta: { messages: { create: async (b) => ((sent = b), { stop_reason: 'end_turn', content: [] }) } } };
