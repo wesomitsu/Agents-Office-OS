@@ -96,10 +96,17 @@ export async function complete({ provider, model, system, prompt, history = [], 
   if (!res.ok) throw new Error(`${p.label} returned ${res.status}: ${(await res.text()).slice(0, 300)}`);
   const data = await res.json();
   return {
-    text: String(data.choices?.[0]?.message?.content ?? '').trim(),
+    text: contentText(data.choices?.[0]?.message?.content),
     usage: { input: data.usage?.prompt_tokens ?? 0, output: data.usage?.completion_tokens ?? 0 },
     cutOff: data.choices?.[0]?.finish_reason === 'length',
   };
+}
+
+// Some OpenAI-compatible APIs (Mistral's reasoning models, some gateways) send
+// content as parts, [{ type: 'thinking', ... }, { type: 'text', text }]: keep the text.
+function contentText(content) {
+  if (Array.isArray(content)) return content.filter((p) => p?.type === 'text').map((p) => p.text).join('\n').trim();
+  return String(content ?? '').trim();
 }
 
 // A canned reply so the office can be tried before any key is added.

@@ -140,3 +140,10 @@ test('passes an output cap to both providers', async () => {
   await complete({ provider: 'openai', ...ask }, { env: { OPENAI_API_KEY: 'x' }, fetch });
   assert.equal('max_tokens' in body || 'max_completion_tokens' in body, false);
 });
+
+test('openai-compatible: reads content sent as parts', async () => {
+  const content = [{ type: 'thinking', thinking: [{ type: 'text', text: 'hmm' }] }, { type: 'text', text: 'Hello' }, { type: 'text', text: 'world' }];
+  const fetch = async () => ({ ok: true, status: 200, json: async () => ({ choices: [{ message: { content } }] }) });
+  const { text } = await complete({ provider: 'openai', ...ask }, { env: { OPENAI_API_KEY: 'x' }, fetch });
+  assert.equal(text, 'Hello\nworld');
+});
