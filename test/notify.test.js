@@ -59,3 +59,13 @@ test('links to the task when OFFICE_URL is set', async () => {
   assert.ok(text.length <= 1990);
   assert.ok(text.endsWith('\n\nhttps://office.example.com/#task=abc-1'));
 });
+
+test('task text cannot ping a whole channel', async () => {
+  const task = { status: 'done', title: 'Post <!channel>', output: '@everyone a & b <!here>' };
+  const slack = capture();
+  await createNotifier({ env: { NOTIFY_WEBHOOK_URL: 'https://hooks.slack.com/x' }, fetch: slack.fetch })(task, agent);
+  assert.equal(slack.calls[0].body.text, '✅ 📣 Sky (Social Media) finished "Post &lt;!channel&gt;"\n\n@everyone a &amp; b &lt;!here&gt;');
+  const discord = capture();
+  await createNotifier({ env: { NOTIFY_WEBHOOK_URL: 'https://discord.com/api/webhooks/1/abc' }, fetch: discord.fetch })(task, agent);
+  assert.deepEqual(discord.calls[0].body.allowed_mentions, { parse: [] });
+});
