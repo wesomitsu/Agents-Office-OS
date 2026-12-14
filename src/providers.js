@@ -40,7 +40,7 @@ export function providerStatus(env = process.env) {
 
 // history: earlier turns of the same task, [{ role: 'user' | 'assistant', content }].
 // maxTokens: optional cap on the answer length.
-export async function complete({ provider, model, system, prompt, history = [], maxTokens }, { env = process.env, fetch = globalThis.fetch, anthropic } = {}) {
+export async function complete({ provider, model, system, prompt, history = [], maxTokens, signal }, { env = process.env, fetch = globalThis.fetch, anthropic } = {}) {
   const p = PROVIDERS[provider];
   if (!p) throw new Error(`Unknown provider "${provider}"`);
   if (!p.configured(env)) throw new Error(`${p.label} isn't set up: add ${p.keyEnv} to your .env file`);
@@ -63,7 +63,7 @@ export async function complete({ provider, model, system, prompt, history = [], 
       // recommended fallback model instead of failing the task.
       betas: ['server-side-fallback-2026-07-01'],
       fallbacks: 'default',
-    });
+    }, { signal });
     if (res.stop_reason === 'refusal') throw new Error('The model declined this task');
     return {
       text: res.content.filter((b) => b.type === 'text').map((b) => b.text).join('\n').trim(),
@@ -79,6 +79,7 @@ export async function complete({ provider, model, system, prompt, history = [], 
   const capField = new URL(base).hostname === 'api.openai.com' ? 'max_completion_tokens' : 'max_tokens';
   const res = await withRetries(() => fetch(`${base}/chat/completions`, {
     method: 'POST',
+    signal,
     headers: {
       'Content-Type': 'application/json',
       ...(env.OPENAI_API_KEY ? { Authorization: `Bearer ${env.OPENAI_API_KEY}` } : {}),
@@ -92,7 +93,7 @@ export async function complete({ provider, model, system, prompt, history = [], 
         { role: 'user', content: prompt },
       ],
     }),
-  }), { wait: env.RETRY_WAIT_MS });
+  }), { wait: env.RETRY_WAIT_MS, signal });
   if (!res.ok) throw new Error(`${p.label} returned ${res.status}: ${(await res.text()).slice(0, 300)}`);
   const data = await res.json();
   return {
@@ -118,14 +119,15 @@ function demoReply(system, prompt) {
 // Retries a request when the API says it's busy (429), is briefly down (5xx) or
 // the connection fails (reset, refused, DNS), waiting 1s, 2s, then 4s, or as long
 // as a Retry-After header asks (up to 30s), like the Anthropic SDK does on its own.
-export async function withRetries(send, { tries = 4, wait } = {}) {
+// A request aborted through signal (Stop, timeout) isn't retried.
+export async function withRetries(send, { tries = 4, wait, signal } = {}) {
   const base = wait === undefined ? 1000 : Number(wait);
   for (let attempt = 1; ; attempt++) {
     let res;
     try {
       res = await send();
     } catch (err) {
-      if (attempt >= tries) throw err;
+      if (attempt >= tries || signal?.aborted) throw err;
       res = { status: 0 };
     }
     const retryable = res.status === 0 || res.status === 429 || res.status >= 500;

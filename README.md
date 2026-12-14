@@ -93,6 +93,8 @@ retried up to 3 times. The Anthropic SDK has its own retries.
 
 A task that takes longer than 10 minutes fails with "Timed out" so a hung
 provider can't hold a slot forever (`TASK_TIMEOUT_SECONDS`, `0` for no limit).
+A timeout or ■ Stop also cancels the request to the provider, so it stops
+writing (and billing) the answer, and no backup provider is tried.
 
 Set `BACKUP_PROVIDERS` to an ordered list of your other providers, e.g.
 `BACKUP_PROVIDERS=openai,anthropic`. If an agent's provider fails (down,
