@@ -18,11 +18,17 @@ export function createRunner(store, { complete: call = complete, company = {}, n
   // If the agent's provider fails (down, rate-limited, out of credit), try
   // each backup provider in order with its default model.
   // timeoutMs > 0: a run that takes longer fails instead of holding a slot forever.
-  function callWithBackups(req) {
+  // Stopping or timing out aborts the request itself, so the provider stops
+  // generating (and billing) the answer and no backup is tried.
+  function callWithBackups(req, controller) {
+    req = { ...req, signal: controller.signal };
     if (!timeoutMs) return tryProviders(req);
     let timer;
     const limit = new Promise((_, reject) => {
-      timer = setTimeout(() => reject(new Error(`Timed out after ${Math.round(timeoutMs / 1000)} seconds`)), timeoutMs);
+      timer = setTimeout(() => {
+        controller.abort();
+        reject(new Error(`Timed out after ${Math.round(timeoutMs / 1000)} seconds`));
+      }, timeoutMs);
     });
     return Promise.race([tryProviders(req), limit]).finally(() => clearTimeout(timer));
   }
@@ -34,6 +40,7 @@ export function createRunner(store, { complete: call = complete, company = {}, n
         const res = await call(i === 0 ? req : { ...req, provider, model: '' });
         return { ...res, provider };
       } catch (err) {
+        if (req.signal.aborted) throw err;
         errors.push(i === 0 ? err.message : `${provider}: ${err.message}`);
       }
     }
@@ -64,11 +71,15 @@ export function createRunner(store, { complete: call = complete, company = {}, n
   // Resolves to the result; always gives the slot back (or leaves the queue).
   async function guarded(taskId, work) {
     let stop;
-    const stopped = new Promise((_, reject) => (stop = () => reject(new Error('Stopped'))));
+    const controller = new AbortController();
+    const stopped = new Promise((_, reject) => (stop = () => {
+      controller.abort();
+      reject(new Error('Stopped'));
+    }));
     stoppers.set(taskId, stop);
     try {
       await Promise.race([slot(taskId), stopped]);
-      return await Promise.race([work(), stopped]);
+      return await Promise.race([work(controller), stopped]);
     } finally {
       stoppers.delete(taskId);
       const i = waiting.findIndex((w) => w.taskId === taskId);
@@ -127,7 +138,7 @@ export function createRunner(store, { complete: call = complete, company = {}, n
       store.updateTask(taskId, { status: 'working', error: '', startedAt: new Date().toISOString(), finishedAt: '' });
       try {
         const { system, prompt } = buildPrompt(agent, task, typeof company === 'function' ? company() : company);
-        const answer = await guarded(taskId, () => callWithBackups({ provider: agent.provider, model: task.model || agent.model, maxTokens: agent.maxTokens, system, prompt }));
+        const answer = await guarded(taskId, (controller) => callWithBackups({ provider: agent.provider, model: task.model || agent.model, maxTokens: agent.maxTokens, system, prompt }, controller));
         nonEmpty(taskId, answer);
         const { text, usage, provider, cutOff } = answer;
         if (provider !== agent.provider) store.log(`${agent.name} used backup provider ${provider} for "${task.title}"`);
@@ -170,7 +181,7 @@ export function createRunner(store, { complete: call = complete, company = {}, n
       store.updateTask(taskId, { status: 'working', error: '', startedAt: new Date().toISOString(), finishedAt: '' });
       try {
         const { system } = buildPrompt(agent, task, typeof company === 'function' ? company() : company);
-        const answer = await guarded(taskId, () => callWithBackups({ provider: agent.provider, model: task.model || agent.model, maxTokens: agent.maxTokens, system, prompt: message, history }));
+        const answer = await guarded(taskId, (controller) => callWithBackups({ provider: agent.provider, model: task.model || agent.model, maxTokens: agent.maxTokens, system, prompt: message, history }, controller));
         nonEmpty(taskId, answer);
         const { text, usage, cutOff } = answer;
         store.addUsage(taskId, usage);

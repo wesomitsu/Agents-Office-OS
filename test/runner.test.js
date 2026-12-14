@@ -464,3 +464,23 @@ test('an empty answer fails the task, and a follow-up keeps the earlier answer',
   assert.equal(after.output, 'First draft');
   assert.equal(after.error, 'Follow-up failed: The model returned an empty answer');
 });
+
+test('stopping or timing out aborts the model request and skips backups', async () => {
+  const s = store();
+  const calls = [];
+  const hang = (req) => new Promise((_, reject) => {
+    calls.push(req.provider);
+    req.signal.addEventListener('abort', () => reject(new Error('aborted')));
+  });
+  const timed = createRunner(s, { complete: hang, timeoutMs: 50, backups: ['openai'] });
+  const t1 = s.addTask({ title: 'Slow', agentId: 'social' });
+  assert.match((await timed.run(t1.id)).error, /Timed out/);
+  const stoppable = createRunner(s, { complete: hang, backups: ['openai'] });
+  const t2 = s.addTask({ title: 'Slow', agentId: 'social' });
+  const run = stoppable.run(t2.id);
+  await new Promise((r) => setTimeout(r, 20));
+  stoppable.stop(t2.id);
+  assert.equal((await run).error, 'Stopped');
+  await new Promise((r) => setTimeout(r, 20));
+  assert.deepEqual(calls, ['demo', 'demo']);
+});

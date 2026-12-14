@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { complete, providerStatus } from '../src/providers.js';
+import { complete, providerStatus, withRetries } from '../src/providers.js';
 
 const ask = { system: 'You are Sky, the Social Media agent.', prompt: 'Write a launch post' };
 
@@ -146,4 +146,20 @@ test('openai-compatible: reads content sent as parts', async () => {
   const fetch = async () => ({ ok: true, status: 200, json: async () => ({ choices: [{ message: { content } }] }) });
   const { text } = await complete({ provider: 'openai', ...ask }, { env: { OPENAI_API_KEY: 'x' }, fetch });
   assert.equal(text, 'Hello\nworld');
+});
+
+test('passes the abort signal to the API and does not retry an aborted request', async () => {
+  const controller = new AbortController();
+  let seen;
+  const fetch = async (url, init) => {
+    seen = init.signal;
+    return new Response(JSON.stringify({ choices: [{ message: { content: 'hi' } }] }));
+  };
+  await complete({ provider: 'openai', model: 'm', system: 's', prompt: 'p', signal: controller.signal }, { env: { OPENAI_API_KEY: 'x' }, fetch });
+  assert.equal(seen, controller.signal);
+
+  controller.abort();
+  let tries = 0;
+  await assert.rejects(withRetries(async () => { tries++; throw new Error('aborted'); }, { wait: 0, signal: controller.signal }), /aborted/);
+  assert.equal(tries, 1);
 });
