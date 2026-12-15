@@ -96,6 +96,9 @@ export async function complete({ provider, model, system, prompt, history = [], 
   }), { wait: env.RETRY_WAIT_MS, signal });
   if (!res.ok) throw new Error(`${p.label} returned ${res.status}: ${(await res.text()).slice(0, 300)}`);
   const data = await res.json();
+  // A safety filter stopped the answer (OpenAI, Azure): fail like an Anthropic refusal
+  // instead of passing on an empty or half-written answer.
+  if (data.choices?.[0]?.finish_reason === 'content_filter') throw new Error('The model declined this task');
   return {
     text: contentText(data.choices?.[0]?.message?.content),
     usage: { input: data.usage?.prompt_tokens ?? 0, output: data.usage?.completion_tokens ?? 0 },
