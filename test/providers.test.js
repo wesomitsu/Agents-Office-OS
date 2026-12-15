@@ -170,3 +170,11 @@ test('openai-compatible: a content filter stop fails the task', async () => {
   const fetch = async () => ({ ok: true, json: async () => ({ choices: [{ message: { content: 'Here is how' }, finish_reason: 'content_filter' }] }) });
   await assert.rejects(complete({ provider: 'openai', ...ask }, { env: { OPENAI_API_KEY: 'x' }, fetch }), /declined/);
 });
+
+test('openai-compatible: says to check the base URL when the answer is not JSON', async () => {
+  const fetch = async () => ({ ok: true, json: async () => JSON.parse('<!doctype html>') });
+  await assert.rejects(
+    complete({ provider: 'openai', ...ask }, { env: { OPENAI_BASE_URL: 'http://localhost:11434' }, fetch }),
+    /didn't answer with JSON: check OPENAI_BASE_URL/,
+  );
+});

@@ -96,7 +96,10 @@ export async function complete({ provider, model, system, prompt, history = [], 
     }),
   }), { wait: env.RETRY_WAIT_MS, signal });
   if (!res.ok) throw new Error(`${p.label} returned ${res.status}: ${(await res.text()).slice(0, 300)}`);
-  const data = await res.json();
+  // A wrong OPENAI_BASE_URL (a web app like Open WebUI instead of its API, a login page in front) can answer 200 with HTML.
+  const data = await res.json().catch(() => {
+    throw new Error(`${p.label} didn't answer with JSON: check OPENAI_BASE_URL (it usually ends in /v1)`);
+  });
   // A safety filter stopped the answer (OpenAI, Azure): fail like an Anthropic refusal
   // instead of passing on an empty or half-written answer.
   if (data.choices?.[0]?.finish_reason === 'content_filter') throw new Error('The model declined this task');
