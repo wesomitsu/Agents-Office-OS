@@ -84,6 +84,9 @@ switch its provider and model.
 | OpenRouter, Groq, Together... | `OPENAI_API_KEY` + `OPENAI_BASE_URL` | set the model on the agent |
 | Ollama (local) | `OPENAI_BASE_URL=http://localhost:11434/v1` | set the model on the agent, e.g. `llama3.1` |
 
+If `OPENAI_BASE_URL` points at a web page instead of the API (say, a chat app's
+address without `/v1`), tasks fail with "didn't answer with JSON: check OPENAI_BASE_URL".
+
 At most 3 tasks call a model at the same time (`MAX_CONCURRENT_TASKS`, `0` for
 no limit); the rest show "Waiting for a free slot" and start as soon as one
 finishes.
