@@ -68,7 +68,8 @@ export async function complete({ provider, model, system, prompt, history = [], 
     return {
       text: res.content.filter((b) => b.type === 'text').map((b) => b.text).join('\n').trim(),
       usage: { input: res.usage?.input_tokens ?? 0, output: res.usage?.output_tokens ?? 0 },
-      cutOff: res.stop_reason === 'max_tokens',
+      // model_context_window_exceeded: the answer filled the rest of the model's context window.
+      cutOff: res.stop_reason === 'max_tokens' || res.stop_reason === 'model_context_window_exceeded',
     };
   }
 

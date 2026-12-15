@@ -69,6 +69,8 @@ test('openai-compatible: surfaces API errors', async () => {
 test('both providers say when an answer hit the max length', async () => {
   const anthropic = { beta: { messages: { create: async () => ({ stop_reason: 'max_tokens', content: [{ type: 'text', text: 'Part' }] }) } } };
   assert.equal((await complete({ provider: 'anthropic', ...ask }, { env: { ANTHROPIC_API_KEY: 'k' }, anthropic })).cutOff, true);
+  const full = { beta: { messages: { create: async () => ({ stop_reason: 'model_context_window_exceeded', content: [{ type: 'text', text: 'Part' }] }) } } };
+  assert.equal((await complete({ provider: 'anthropic', ...ask }, { env: { ANTHROPIC_API_KEY: 'k' }, anthropic: full })).cutOff, true);
   const fetch = async () => ({ ok: true, json: async () => ({ choices: [{ message: { content: 'Part' }, finish_reason: 'length' }] }) });
   assert.equal((await complete({ provider: 'openai', ...ask }, { env: { OPENAI_API_KEY: 'x' }, fetch })).cutOff, true);
 });
