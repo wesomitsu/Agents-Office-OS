@@ -90,6 +90,8 @@ finishes.
 
 If an OpenAI-compatible API is busy (429), briefly down (5xx) or the connection drops, the request is
 retried up to 3 times. The Anthropic SDK has its own retries.
+An answer stopped by the provider's content filter fails the task with "The model
+declined this task", as an Anthropic refusal does, rather than showing a half-written answer.
 
 A task that takes longer than 10 minutes fails with "Timed out" so a hung
 provider can't hold a slot forever (`TASK_TIMEOUT_SECONDS`, `0` for no limit).

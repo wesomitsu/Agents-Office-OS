@@ -163,3 +163,8 @@ test('passes the abort signal to the API and does not retry an aborted request',
   await assert.rejects(withRetries(async () => { tries++; throw new Error('aborted'); }, { wait: 0, signal: controller.signal }), /aborted/);
   assert.equal(tries, 1);
 });
+
+test('openai-compatible: a content filter stop fails the task', async () => {
+  const fetch = async () => ({ ok: true, json: async () => ({ choices: [{ message: { content: 'Here is how' }, finish_reason: 'content_filter' }] }) });
+  await assert.rejects(complete({ provider: 'openai', ...ask }, { env: { OPENAI_API_KEY: 'x' }, fetch }), /declined/);
+});
