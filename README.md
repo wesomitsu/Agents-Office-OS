@@ -86,6 +86,8 @@ switch its provider and model.
 
 If `OPENAI_BASE_URL` points at a web page instead of the API (say, a chat app's
 address without `/v1`), tasks fail with "didn't answer with JSON: check OPENAI_BASE_URL".
+When a gateway like OpenRouter answers with an error in place of a reply (the
+upstream model failed), the task fails with that error's message, and backup providers are tried.
 
 At most 3 tasks call a model at the same time (`MAX_CONCURRENT_TASKS`, `0` for
 no limit); the rest show "Waiting for a free slot" and start as soon as one
