@@ -100,6 +100,12 @@ export async function complete({ provider, model, system, prompt, history = [], 
   const data = await res.json().catch(() => {
     throw new Error(`${p.label} didn't answer with JSON: check OPENAI_BASE_URL (it usually ends in /v1)`);
   });
+  // Some gateways (OpenRouter, LiteLLM) answer 200 with { error: { message } } when the
+  // upstream model fails: say what went wrong instead of reporting an empty answer.
+  if (data?.error && !data.choices?.length) {
+    const msg = typeof data.error === 'string' ? data.error : data.error.message ?? JSON.stringify(data.error);
+    throw new Error(`${p.label} returned an error: ${String(msg).slice(0, 300)}`);
+  }
   // A safety filter stopped the answer (OpenAI, Azure): fail like an Anthropic refusal
   // instead of passing on an empty or half-written answer.
   if (data.choices?.[0]?.finish_reason === 'content_filter') throw new Error('The model declined this task');
