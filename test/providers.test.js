@@ -74,6 +74,11 @@ test('openai-compatible: reports an error sent with a 200 status', async () => {
   await assert.rejects(complete({ provider: 'openai', ...ask }, { env, fetch: plain }), /returned an error: model not found/);
 });
 
+test('openai-compatible: a refusal fails the task with its reason', async () => {
+  const fetch = async () => ({ ok: true, json: async () => ({ choices: [{ message: { content: null, refusal: "I can't help with that." }, finish_reason: 'stop' }] }) });
+  await assert.rejects(complete({ provider: 'openai', ...ask }, { env: { OPENAI_API_KEY: 'x' }, fetch }), /declined this task: I can't help with that/);
+});
+
 test('both providers say when an answer hit the max length', async () => {
   const anthropic = { beta: { messages: { create: async () => ({ stop_reason: 'max_tokens', content: [{ type: 'text', text: 'Part' }] }) } } };
   assert.equal((await complete({ provider: 'anthropic', ...ask }, { env: { ANTHROPIC_API_KEY: 'k' }, anthropic })).cutOff, true);

@@ -109,6 +109,9 @@ export async function complete({ provider, model, system, prompt, history = [], 
   // A safety filter stopped the answer (OpenAI, Azure): fail like an Anthropic refusal
   // instead of passing on an empty or half-written answer.
   if (data.choices?.[0]?.finish_reason === 'content_filter') throw new Error('The model declined this task');
+  // OpenAI models that refuse send the reason in message.refusal and no content.
+  const refusal = data.choices?.[0]?.message?.refusal;
+  if (refusal && !contentText(data.choices[0].message.content)) throw new Error(`The model declined this task: ${String(refusal).slice(0, 300)}`);
   return {
     text: contentText(data.choices?.[0]?.message?.content),
     usage: { input: data.usage?.prompt_tokens ?? 0, output: data.usage?.completion_tokens ?? 0 },
