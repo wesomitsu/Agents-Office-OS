@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { complete, providerStatus, withRetries } from '../src/providers.js';
+import { complete, providerStatus, retryAfterMs, withRetries } from '../src/providers.js';
 
 const ask = { system: 'You are Sky, the Social Media agent.', prompt: 'Write a launch post' };
 
@@ -201,4 +201,17 @@ test('openai-compatible: says to check the base URL when the answer is not JSON'
     complete({ provider: 'openai', ...ask }, { env: { OPENAI_BASE_URL: 'http://localhost:11434' }, fetch }),
     /didn't answer with JSON: check OPENAI_BASE_URL/,
   );
+});
+
+test('reads how long to wait from retry-after-ms and Retry-After seconds or dates', () => {
+  const h = (o) => new Map(Object.entries(o));
+  const now = Date.parse('2026-10-21T07:28:00Z');
+  assert.equal(retryAfterMs(h({ 'retry-after-ms': '1500', 'retry-after': '9' }), now), 1500);
+  assert.equal(retryAfterMs(h({ 'retry-after': '2' }), now), 2000);
+  assert.equal(retryAfterMs(h({ 'retry-after': 'Wed, 21 Oct 2026 07:28:05 GMT' }), now), 5000);
+  assert.equal(retryAfterMs(h({ 'retry-after': 'Wed, 21 Oct 2026 07:27:00 GMT' }), now), null);
+  assert.equal(retryAfterMs(h({ 'retry-after': 'soon' }), now), null);
+  assert.equal(retryAfterMs(h({ 'retry-after': '0' }), now), null);
+  assert.equal(retryAfterMs(h({}), now), null);
+  assert.equal(retryAfterMs(undefined, now), null);
 });

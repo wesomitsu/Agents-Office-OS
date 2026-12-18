@@ -96,7 +96,7 @@ no limit); the rest show "Waiting for a free slot" and start as soon as one
 finishes.
 
 If an OpenAI-compatible API is busy (429), briefly down (5xx) or the connection drops, the request is
-retried up to 3 times. The Anthropic SDK has its own retries.
+retried up to 3 times, waiting as long as its `Retry-After` (in seconds or as a date) or `retry-after-ms` header asks, up to 30 seconds. The Anthropic SDK has its own retries.
 An answer stopped by the provider's content filter fails the task with "The model
 declined this task", as an Anthropic refusal does, rather than showing a half-written answer.
 An OpenAI model that refuses (and says why in its `refusal` field) fails the task the same way, with its reason.

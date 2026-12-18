@@ -143,9 +143,23 @@ function demoReply(system, prompt) {
   return `[demo reply from ${role}]\n\nI'd start on "${prompt.split('\n')[0].slice(0, 80)}" like this:\n1. Clarify the goal and audience\n2. Draft the work\n3. Review it and hand it back\n\nAdd an API key in .env and pick a real provider to get real answers.`;
 }
 
+// How long a response asks to wait before retrying, in ms, or null: OpenAI's
+// retry-after-ms, then Retry-After in seconds or as an HTTP date (some proxies and
+// gateways send "Wed, 21 Oct 2026 07:28:00 GMT").
+export function retryAfterMs(headers, now = Date.now()) {
+  const ms = Number(headers?.get?.('retry-after-ms'));
+  if (headers?.get?.('retry-after-ms') && Number.isFinite(ms) && ms > 0) return ms;
+  const raw = String(headers?.get?.('retry-after') ?? '').trim();
+  if (!raw) return null;
+  const seconds = Number(raw);
+  if (Number.isFinite(seconds)) return seconds > 0 ? seconds * 1000 : null;
+  const at = Date.parse(raw);
+  return Number.isFinite(at) && at > now ? at - now : null;
+}
+
 // Retries a request when the API says it's busy (429), is briefly down (5xx) or
 // the connection fails (reset, refused, DNS), waiting 1s, 2s, then 4s, or as long
-// as a Retry-After header asks (up to 30s), like the Anthropic SDK does on its own.
+// as a Retry-After (or retry-after-ms) header asks (up to 30s), like the Anthropic SDK does on its own.
 // A request aborted through signal (Stop, timeout) isn't retried.
 export async function withRetries(send, { tries = 4, wait, signal } = {}) {
   const base = wait === undefined ? 1000 : Number(wait);
@@ -159,8 +173,8 @@ export async function withRetries(send, { tries = 4, wait, signal } = {}) {
     }
     const retryable = res.status === 0 || res.status === 429 || res.status >= 500;
     if (!retryable || attempt >= tries) return res;
-    const after = Number(res.headers?.get?.('retry-after'));
-    const ms = Number.isFinite(after) && after > 0 ? Math.min(after * 1000, 30_000) : base * 2 ** (attempt - 1);
+    const asked = retryAfterMs(res.headers);
+    const ms = asked !== null ? Math.min(asked, 30_000) : base * 2 ** (attempt - 1);
     await new Promise((r) => setTimeout(r, wait === undefined ? ms : base));
   }
 }
