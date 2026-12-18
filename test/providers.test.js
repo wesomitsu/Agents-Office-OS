@@ -66,6 +66,17 @@ test('openai-compatible: surfaces API errors', async () => {
   await assert.rejects(complete({ provider: 'openai', ...ask }, { env: { OPENAI_API_KEY: 'x' }, fetch }), /returned 401: bad key/);
 });
 
+test('openai-compatible: shows the message of a JSON error', async () => {
+  const env = { OPENAI_API_KEY: 'x' };
+  const body = JSON.stringify({ error: { message: 'Incorrect API key provided: sk-...', type: 'invalid_request_error', code: 'invalid_api_key' } });
+  const fetch = async () => ({ ok: false, status: 401, text: async () => body });
+  await assert.rejects(complete({ provider: 'openai', ...ask }, { env, fetch }), { message: 'OpenAI-compatible returned 401: Incorrect API key provided: sk-...' });
+  const plain = async () => ({ ok: false, status: 404, text: async () => '{"error":"model \\"x\\" not found"}' });
+  await assert.rejects(complete({ provider: 'openai', ...ask }, { env, fetch: plain }), { message: 'OpenAI-compatible returned 404: model "x" not found' });
+  const other = async () => ({ ok: false, status: 400, text: async () => '{"detail":"bad"}' });
+  await assert.rejects(complete({ provider: 'openai', ...ask }, { env, fetch: other }), /returned 400: \{"detail":"bad"\}/);
+});
+
 test('openai-compatible: reports an error sent with a 200 status', async () => {
   const env = { OPENAI_API_KEY: 'x' };
   const fetch = async () => ({ ok: true, status: 200, json: async () => ({ error: { message: 'Provider returned error', code: 502 } }) });

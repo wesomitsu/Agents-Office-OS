@@ -95,7 +95,7 @@ export async function complete({ provider, model, system, prompt, history = [], 
       ],
     }),
   }), { wait: env.RETRY_WAIT_MS, signal });
-  if (!res.ok) throw new Error(`${p.label} returned ${res.status}: ${(await res.text()).slice(0, 300)}`);
+  if (!res.ok) throw new Error(`${p.label} returned ${res.status}: ${errorText(await res.text()).slice(0, 300)}`);
   // A wrong OPENAI_BASE_URL (a web app like Open WebUI instead of its API, a login page in front) can answer 200 with HTML.
   const data = await res.json().catch(() => {
     throw new Error(`${p.label} didn't answer with JSON: check OPENAI_BASE_URL (it usually ends in /v1)`);
@@ -117,6 +117,17 @@ export async function complete({ provider, model, system, prompt, history = [], 
     usage: { input: data.usage?.prompt_tokens ?? 0, output: data.usage?.completion_tokens ?? 0 },
     cutOff: data.choices?.[0]?.finish_reason === 'length',
   };
+}
+
+// OpenAI-compatible APIs explain a failed request as JSON, like
+// { "error": { "message": "Incorrect API key provided", ... } }: show just the message.
+function errorText(body) {
+  try {
+    const err = JSON.parse(body)?.error;
+    const msg = typeof err === 'string' ? err : err?.message;
+    if (typeof msg === 'string' && msg.trim()) return msg.trim();
+  } catch {}
+  return body;
 }
 
 // Some OpenAI-compatible APIs (Mistral's reasoning models, some gateways) send
