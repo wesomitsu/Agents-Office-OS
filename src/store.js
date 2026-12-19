@@ -53,6 +53,11 @@ export function createStore(path, { backups = 7, today = () => new Date().toISOS
   try {
     state = JSON.parse(readFileSync(path, 'utf8'));
   } catch (err) {
+    // A damaged file (edited by hand, a full disk) shouldn't stop the office with a bare
+    // SyntaxError: say which file it is and where the daily copies are, and leave it as it is.
+    if (err instanceof SyntaxError) {
+      throw new Error(`${path} isn't valid JSON (${err.message}). Fix it, or stop the office and copy a backup from ${join(dirname(path), 'backups')} over it.`, { cause: err });
+    }
     if (err.code !== 'ENOENT') throw err;
     state = { agents: structuredClone(DEFAULT_AGENTS), tasks: [] };
   }
