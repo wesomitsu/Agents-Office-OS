@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, mkdtempSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { costOf, createStore } from '../src/store.js';
 
 const tmpFile = () => join(mkdtempSync(join(tmpdir(), 'office-')), 'data', 'office.json');
@@ -150,4 +150,16 @@ test('tasks left working by a restart are marked failed on load', () => {
 test('costOf estimates one usage at an agent\'s prices', () => {
   assert.equal(costOf({ priceIn: '3', priceOut: '15' }, { input: 1000, output: 2000 }), 0.033);
   assert.equal(costOf({ priceIn: '', priceOut: '' }, { input: 1000, output: 2000 }), null);
+});
+
+test('a damaged data file stops with a message that points to the backups, and is left alone', () => {
+  const file = tmpFile();
+  mkdirSync(dirname(file), { recursive: true });
+  writeFileSync(file, '{"agents": [');
+  assert.throws(() => createStore(file), (err) => {
+    assert.match(err.message, /office\.json isn't valid JSON/);
+    assert.ok(err.message.includes(join(dirname(file), 'backups')));
+    return true;
+  });
+  assert.equal(readFileSync(file, 'utf8'), '{"agents": [');
 });
