@@ -232,3 +232,16 @@ test('openai-compatible: sends Azure OpenAI its api-key header', async () => {
   await complete({ provider: 'openai', ...ask }, { env: { OPENAI_API_KEY: 'k', OPENAI_BASE_URL: 'https://openai.azure.com.example.org/v1' }, fetch });
   assert.equal(init.headers.Authorization, 'Bearer k');
 });
+
+test('retries 408 and 409 but not other 4xx', async () => {
+  for (const status of [408, 409]) {
+    const seen = [];
+    const res = await withRetries(async () => (seen.push(status), seen.length < 3 ? { status } : { status: 200, ok: true }), { wait: 0 });
+    assert.equal(res.status, 200);
+    assert.equal(seen.length, 3);
+  }
+  let tries = 0;
+  const res = await withRetries(async () => (tries++, { status: 400 }), { wait: 0 });
+  assert.equal(res.status, 400);
+  assert.equal(tries, 1);
+});

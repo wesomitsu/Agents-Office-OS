@@ -161,7 +161,7 @@ export function retryAfterMs(headers, now = Date.now()) {
   return Number.isFinite(at) && at > now ? at - now : null;
 }
 
-// Retries a request when the API says it's busy (429), is briefly down (5xx) or
+// Retries a request when the API says it's busy (429), timed out (408), hit a conflict (409), is briefly down (5xx) or
 // the connection fails (reset, refused, DNS), waiting 1s, 2s, then 4s, or as long
 // as a Retry-After (or retry-after-ms) header asks (up to 30s), like the Anthropic SDK does on its own.
 // A request aborted through signal (Stop, timeout) isn't retried.
@@ -175,7 +175,9 @@ export async function withRetries(send, { tries = 4, wait, signal } = {}) {
       if (attempt >= tries || signal?.aborted) throw err;
       res = { status: 0 };
     }
-    const retryable = res.status === 0 || res.status === 429 || res.status >= 500;
+    // 408 (the server gave up waiting for the request) and 409 (a conflicting request was
+    // in flight) are passing too; the OpenAI and Anthropic SDKs retry them as well.
+    const retryable = res.status === 0 || res.status === 408 || res.status === 409 || res.status === 429 || res.status >= 500;
     if (!retryable || attempt >= tries) return res;
     const asked = retryAfterMs(res.headers);
     const ms = asked !== null ? Math.min(asked, 30_000) : base * 2 ** (attempt - 1);

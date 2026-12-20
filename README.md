@@ -96,7 +96,7 @@ At most 3 tasks call a model at the same time (`MAX_CONCURRENT_TASKS`, `0` for
 no limit); the rest show "Waiting for a free slot" and start as soon as one
 finishes.
 
-If an OpenAI-compatible API is busy (429), briefly down (5xx) or the connection drops, the request is
+If an OpenAI-compatible API is busy (429), times out (408), reports a conflict (409), is briefly down (5xx) or the connection drops, the request is
 retried up to 3 times, waiting as long as its `Retry-After` (in seconds or as a date) or `retry-after-ms` header asks, up to 30 seconds. The Anthropic SDK has its own retries.
 An answer stopped by the provider's content filter fails the task with "The model
 declined this task", as an Anthropic refusal does, rather than showing a half-written answer.
