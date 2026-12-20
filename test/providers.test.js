@@ -215,3 +215,20 @@ test('reads how long to wait from retry-after-ms and Retry-After seconds or date
   assert.equal(retryAfterMs(h({}), now), null);
   assert.equal(retryAfterMs(undefined, now), null);
 });
+
+test('openai-compatible: sends Azure OpenAI its api-key header', async () => {
+  let url, init;
+  const fetch = async (u, i) => ((url = u), (init = i), { ok: true, json: async () => ({ choices: [{ message: { content: 'Hi' } }] }) });
+  const env = { OPENAI_API_KEY: 'az-key', OPENAI_BASE_URL: 'https://my-res.openai.azure.com/openai/v1/' };
+  const { text } = await complete({ provider: 'openai', model: 'my-gpt5', ...ask, maxTokens: 400 }, { env, fetch });
+  assert.equal(text, 'Hi');
+  assert.equal(url, 'https://my-res.openai.azure.com/openai/v1/chat/completions');
+  assert.equal(init.headers['api-key'], 'az-key');
+  assert.equal(init.headers.Authorization, undefined);
+  assert.equal(JSON.parse(init.body).max_completion_tokens, 400);
+  await complete({ provider: 'openai', ...ask }, { env: { OPENAI_API_KEY: 'k', OPENAI_BASE_URL: 'https://x.services.ai.azure.com/openai/v1' }, fetch });
+  assert.equal(init.headers['api-key'], 'k');
+  // A look-alike host is not Azure.
+  await complete({ provider: 'openai', ...ask }, { env: { OPENAI_API_KEY: 'k', OPENAI_BASE_URL: 'https://openai.azure.com.example.org/v1' }, fetch });
+  assert.equal(init.headers.Authorization, 'Bearer k');
+});

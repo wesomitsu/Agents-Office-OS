@@ -77,13 +77,17 @@ export async function complete({ provider, model, system, prompt, history = [], 
   const base = (env.OPENAI_BASE_URL || 'https://api.openai.com/v1').replace(/\/+$/, '');
   // OpenAI's reasoning models (gpt-5, o-series) refuse max_tokens and take
   // max_completion_tokens; other compatible APIs (Ollama, Groq...) only know max_tokens.
-  const capField = new URL(base).hostname === 'api.openai.com' ? 'max_completion_tokens' : 'max_tokens';
+  const host = new URL(base).hostname;
+  // Azure OpenAI's v1 API (https://<resource>.openai.azure.com/openai/v1) takes the key in an
+  // api-key header rather than as a Bearer token, and serves the same reasoning models as OpenAI.
+  const azure = /\.(openai\.azure\.com|services\.ai\.azure\.com|cognitiveservices\.azure\.com)$/i.test(host);
+  const capField = host === 'api.openai.com' || azure ? 'max_completion_tokens' : 'max_tokens';
   const res = await withRetries(() => fetch(`${base}/chat/completions`, {
     method: 'POST',
     signal,
     headers: {
       'Content-Type': 'application/json',
-      ...(env.OPENAI_API_KEY ? { Authorization: `Bearer ${env.OPENAI_API_KEY}` } : {}),
+      ...(env.OPENAI_API_KEY ? (azure ? { 'api-key': env.OPENAI_API_KEY } : { Authorization: `Bearer ${env.OPENAI_API_KEY}` }) : {}),
     },
     body: JSON.stringify({
       model: useModel,
