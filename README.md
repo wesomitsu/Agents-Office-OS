@@ -11,7 +11,7 @@ them work, and read what they hand back.
 | ![Sales agents working a deal](docs/sales-zone.gif) | ![Reviewing and approving agent work](docs/approvals.gif) |
 
 - **Five agents ready to go**, each with its own instructions, and you can hire more
-- **Bring any AI**: Anthropic (Claude), any OpenAI-compatible API (OpenAI, OpenRouter, Groq, Together, a local Ollama), or the built-in demo
+- **Bring any AI**: Anthropic (Claude), any OpenAI-compatible API (OpenAI, Azure OpenAI, OpenRouter, Groq, Together, a local Ollama), or the built-in demo
 - **One model per agent**: put your support agent on a fast, cheap model and your bug fixer on a strong one
 - **Task board**: to do, working, done and needs attention, updated live, with high-priority tasks on top and overdue tasks flagged
 - **Readable results**: formatted output you can download as Markdown or copy (it pastes with its formatting into docs and email, and as clean text without `**` or `#` into a social post or form field), export the tasks as CSV (with each task's estimated cost), or download every finished result in one Markdown report (both exports hold only the agent and search the board is showing, when it's filtered)
@@ -82,6 +82,7 @@ switch its provider and model.
 | Anthropic (Claude) | `ANTHROPIC_API_KEY` | `claude-opus-5-5` |
 | OpenAI | `OPENAI_API_KEY` | `gpt-5` |
 | OpenRouter, Groq, Together... | `OPENAI_API_KEY` + `OPENAI_BASE_URL` | set the model on the agent |
+| Azure OpenAI | `OPENAI_API_KEY` + `OPENAI_BASE_URL=https://<resource>.openai.azure.com/openai/v1` | set the model to your deployment's name |
 | Ollama (local) | `OPENAI_BASE_URL=http://localhost:11434/v1` | set the model on the agent, e.g. `llama3.1` |
 
 If `OPENAI_BASE_URL` points at a web page instead of the API (say, a chat app's
