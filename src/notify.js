@@ -7,7 +7,8 @@ export function createNotifier({ env = process.env, fetch = globalThis.fetch, lo
   const office = env.OFFICE_URL?.trim().replace(/\/+$/, '');
   // NOTIFY_ON=failed: only post when a task fails, for busy offices.
   const onlyFailed = env.NOTIFY_ON?.trim().toLowerCase() === 'failed';
-  const discord = /^https:\/\/(discord|discordapp)\.com\/api\/webhooks\//.test(url);
+  // Discord also hands out webhook URLs on its canary and ptb hosts, and some with a /api/v10/ style version.
+  const discord = /^https:\/\/(?:(?:canary|ptb)\.)?(?:discord|discordapp)\.com\/api\/(?:v\d+\/)?webhooks\//i.test(url);
 
   return async function notify(task, agent) {
     if (onlyFailed && task.status !== 'failed') return;
