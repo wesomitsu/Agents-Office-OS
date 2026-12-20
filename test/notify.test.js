@@ -69,3 +69,20 @@ test('task text cannot ping a whole channel', async () => {
   await createNotifier({ env: { NOTIFY_WEBHOOK_URL: 'https://discord.com/api/webhooks/1/abc' }, fetch: discord.fetch })(task, agent);
   assert.deepEqual(discord.calls[0].body.allowed_mentions, { parse: [] });
 });
+
+test('recognises Discord webhooks on canary and ptb hosts and versioned paths', async () => {
+  for (const url of [
+    'https://canary.discord.com/api/webhooks/1/abc',
+    'https://ptb.discord.com/api/webhooks/1/abc',
+    'https://discordapp.com/api/webhooks/1/abc',
+    'https://discord.com/api/v10/webhooks/1/abc',
+  ]) {
+    const { calls, fetch } = capture();
+    await createNotifier({ env: { NOTIFY_WEBHOOK_URL: url }, fetch })({ status: 'done', title: 'Post', output: 'Hi' }, agent);
+    assert.equal(calls[0].body.content, '✅ 📣 Sky (Social Media) finished "Post"\n\nHi', url);
+    assert.equal(calls[0].body.text, undefined);
+  }
+  const { calls, fetch } = capture();
+  await createNotifier({ env: { NOTIFY_WEBHOOK_URL: 'https://discord.com.example.org/api/webhooks/1/abc' }, fetch })({ status: 'done', title: 'Post', output: 'Hi' }, agent);
+  assert.equal(calls[0].body.content, undefined);
+});
