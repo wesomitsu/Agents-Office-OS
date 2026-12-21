@@ -14,6 +14,18 @@ const root = fileURLToPath(new URL('..', import.meta.url));
 const PUBLIC = join(root, 'public');
 const TYPES = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.png': 'image/png' };
 
+const CSP = [
+  "default-src 'self'",
+  "script-src 'self'",
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data:",
+  "connect-src 'self'",
+  "object-src 'none'",
+  "base-uri 'none'",
+  "form-action 'self'",
+  "frame-ancestors 'none'",
+].join('; ');
+
 export function createApp({ store, runner, env = process.env }) {
   // Wrong-password tracking per address: 10 misses within 15 minutes locks that
   // address out for 15 minutes, which makes guessing OFFICE_PASSWORD impractical.
@@ -204,6 +216,11 @@ export function createApp({ store, runner, env = process.env }) {
     // The office can't be shown in another site's frame (no clickjacking the buttons).
     res.setHeader('X-Frame-Options', 'DENY');
     res.setHeader('X-Content-Type-Options', 'nosniff');
+    // Agent results are model text shown on the page. Only the office's own
+    // scripts may run, so a result that sneaks in markup can't run code or post
+    // the office's data elsewhere. Links in results don't pass on the office's address.
+    res.setHeader('Content-Security-Policy', CSP);
+    res.setHeader('Referrer-Policy', 'no-referrer');
     // Health check for Docker and uptime monitors. Says nothing about the office,
     // so it's safe to leave outside the password.
     if (req.method === 'GET' && req.url === '/api/health') return send(res, 200, { ok: true });

@@ -226,6 +226,10 @@ work for.
   website are refused, so a page you visit can't start tasks on your credit,
   and the office can't be shown inside another site's frame. Scripts and `curl`
   (no `Origin` header) work as before.
+- Agent results are model text, so the page is served with a Content-Security-Policy
+  that only runs the office's own scripts: markup slipped into a result can't run
+  code or send your data elsewhere. Links in results open without telling the
+  other site the office's address (`Referrer-Policy: no-referrer`).
 - Agents write drafts. They don't post, send emails or change your website by
   themselves; you review the result and use it.
 

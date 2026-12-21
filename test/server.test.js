@@ -577,3 +577,18 @@ test('the server exits cleanly on SIGTERM (docker stop)', async () => {
   assert.equal(signal, null);
   assert.equal(code, 0);
 });
+
+test('pages carry a Content-Security-Policy that only runs the office scripts', async () => {
+  await withServer(async (_, base) => {
+    const res = await fetch(`${base}/`);
+    const csp = res.headers.get('content-security-policy');
+    assert.match(csp, /script-src 'self'(;|$)/);
+    assert.match(csp, /frame-ancestors 'none'/);
+    assert.match(csp, /object-src 'none'/);
+    assert.equal(res.headers.get('referrer-policy'), 'no-referrer');
+    // Inline scripts and handlers would be blocked by that policy, so the page has none.
+    const html = await res.text();
+    assert.doesNotMatch(html, /<script>|<script(?![^>]*\bsrc=)[^>]*>/);
+    assert.doesNotMatch(html, /\son[a-z]+=/i);
+  });
+});
