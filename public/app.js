@@ -346,6 +346,10 @@ document.addEventListener('keydown', (e) => {
   }
 });
 
+$('#keys-toggle').addEventListener('click', () => {
+  $('#keys').hidden = !$('#keys').hidden;
+});
+
 $('#task-dialog').addEventListener('close', async () => {
   const d = $('#task-dialog');
   const f = $('#task-form');
