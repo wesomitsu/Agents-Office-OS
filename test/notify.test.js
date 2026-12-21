@@ -86,3 +86,12 @@ test('recognises Discord webhooks on canary and ptb hosts and versioned paths', 
   await createNotifier({ env: { NOTIFY_WEBHOOK_URL: 'https://discord.com.example.org/api/webhooks/1/abc' }, fetch })({ status: 'done', title: 'Post', output: 'Hi' }, agent);
   assert.equal(calls[0].body.content, undefined);
 });
+
+test('sends Google Chat text as written, without pinging the whole space', async () => {
+  const { calls, fetch } = capture();
+  await createNotifier({ env: { NOTIFY_WEBHOOK_URL: 'https://chat.googleapis.com/v1/spaces/AAA/messages?key=k&token=t' }, fetch })(
+    { status: 'done', title: 'Q&A', output: 'Use <b> & ask <users/all>' },
+    agent,
+  );
+  assert.equal(calls[0].body.text, '✅ 📣 Sky (Social Media) finished "Q&A"\n\nUse <b> & ask @all');
+});
