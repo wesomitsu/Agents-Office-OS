@@ -2,6 +2,7 @@ import { createServer } from 'node:http';
 import { isIP } from 'node:net';
 import { readFile } from 'node:fs/promises';
 import { timingSafeEqual } from 'node:crypto';
+import { gzipSync } from 'node:zlib';
 import { extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { AGENT_TEMPLATES } from './defaults.js';
@@ -266,8 +267,7 @@ export function createApp({ store, runner, env = process.env }) {
           if (Array.isArray(result)) [status, result] = result;
           if (result === null) return send(res, 404, { error: 'not found' });
           if (result?.raw !== undefined) {
-            res.writeHead(status, { 'Content-Type': result.type, 'Content-Disposition': `attachment; filename="${result.filename}"` });
-            return res.end(result.raw);
+            return reply(res, status, { 'Content-Type': result.type, 'Content-Disposition': `attachment; filename="${result.filename}"` }, result.raw);
           }
           return send(res, status, result);
         }
@@ -387,8 +387,20 @@ async function readJson(req) {
 }
 
 function send(res, status, data) {
-  res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8' });
-  res.end(JSON.stringify(data));
+  reply(res, status, { 'Content-Type': 'application/json; charset=utf-8' }, JSON.stringify(data));
+}
+
+// The board asks for the whole office every 2 seconds, results included, so
+// gzip bodies over 1 KB when the browser accepts it (often 5-10x smaller).
+function reply(res, status, headers, body) {
+  const accepts = /\bgzip\b/i.test(res.req?.headers?.['accept-encoding'] ?? '');
+  const size = Buffer.byteLength(body);
+  if (accepts && size > 1024) {
+    res.writeHead(status, { ...headers, 'Content-Encoding': 'gzip', Vary: 'Accept-Encoding' });
+    return res.end(gzipSync(body));
+  }
+  res.writeHead(status, size > 1024 ? { ...headers, Vary: 'Accept-Encoding' } : headers);
+  res.end(body);
 }
 
 async function serveStatic(pathname, res) {
@@ -397,7 +409,10 @@ async function serveStatic(pathname, res) {
   if (!file.startsWith(PUBLIC)) return send(res, 403, { error: 'forbidden' });
   try {
     const data = await readFile(file);
-    res.writeHead(200, { 'Content-Type': `${TYPES[extname(file)] ?? 'application/octet-stream'}; charset=utf-8` });
+    const type = TYPES[extname(file)] ?? 'application/octet-stream';
+    const headers = { 'Content-Type': `${type}; charset=utf-8` };
+    if (type.startsWith('text/') || type === 'image/svg+xml') return reply(res, 200, headers, data);
+    res.writeHead(200, headers);
     res.end(data);
   } catch {
     send(res, 404, { error: 'not found' });

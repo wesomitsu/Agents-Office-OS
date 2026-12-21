@@ -173,7 +173,7 @@ work for.
 
 ## How it works
 
-- `src/server.js`: a small HTTP server for the page and a JSON API
+- `src/server.js`: a small HTTP server for the page and a JSON API (answers over 1 KB are gzipped when the client accepts it, which keeps the board's refresh light on a remote office)
 - `src/store.js`: agents and tasks, saved to `data/office.json` (git-ignored), with a
   daily copy in `data/backups/` (the last 7 are kept; `OFFICE_BACKUPS` changes that, `0` turns it off).
   To restore, stop the server and copy a backup over `data/office.json`. If that file is damaged

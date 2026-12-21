@@ -592,3 +592,34 @@ test('pages carry a Content-Security-Policy that only runs the office scripts', 
     assert.doesNotMatch(html, /\son[a-z]+=/i);
   });
 });
+
+test('gzips large responses for clients that accept it', async () => {
+  const { request } = await import('node:http');
+  const { gunzipSync } = await import('node:zlib');
+  const get = (url, headers) => new Promise((resolve, reject) => {
+    request(url, { headers }, (res) => {
+      const chunks = [];
+      res.on('data', (c) => chunks.push(c));
+      res.on('end', () => resolve({ headers: res.headers, body: Buffer.concat(chunks) }));
+    }).on('error', reject).end();
+  });
+  await withServer(async (_, base) => {
+    const zipped = await get(`${base}/api/office`, { 'accept-encoding': 'gzip, deflate, br' });
+    assert.equal(zipped.headers['content-encoding'], 'gzip');
+    assert.equal(zipped.headers.vary, 'Accept-Encoding');
+    assert.equal(JSON.parse(gunzipSync(zipped.body)).agents.length, 5);
+
+    const plain = await get(`${base}/api/office`, {});
+    assert.equal(plain.headers['content-encoding'], undefined);
+    assert.equal(JSON.parse(plain.body).agents.length, 5);
+
+    // Small answers aren't worth compressing.
+    const health = await get(`${base}/api/health`, { 'accept-encoding': 'gzip' });
+    assert.equal(health.headers['content-encoding'], undefined);
+    assert.deepEqual(JSON.parse(health.body), { ok: true });
+
+    const page = await get(`${base}/app.js`, { 'accept-encoding': 'gzip' });
+    assert.equal(page.headers['content-encoding'], 'gzip');
+    assert.match(gunzipSync(page.body).toString(), /addEventListener/);
+  });
+});
