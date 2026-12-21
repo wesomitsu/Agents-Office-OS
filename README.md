@@ -150,11 +150,11 @@ do, and a brief (tone of voice, products, things to never say) that's added to
 every agent's instructions. `COMPANY_NAME` and `COMPANY_ABOUT` in `.env` are only
 the starting values.
 
-Set `NOTIFY_WEBHOOK_URL` to a Slack or Discord incoming-webhook URL (Discord's canary and ptb addresses work too) and the
+Set `NOTIFY_WEBHOOK_URL` to a Slack, Discord or Google Chat incoming-webhook URL (Discord's canary and ptb addresses work too) and the
 office posts a message (with a preview of the result) whenever a task finishes
 or fails, and when an agent answers a follow-up (or can't). Set `OFFICE_URL` (the address you open the office at) and each
 message ends with a link that opens that task's result. Set `NOTIFY_ON=failed`
-to only hear about tasks that fail, when a busy office would flood the channel. An `@everyone`, `@here` or `<!channel>` in a task or its result is posted as plain text, so an agent's draft can't ping the whole channel.
+to only hear about tasks that fail, when a busy office would flood the channel. An `@everyone`, `@here`, `<!channel>` or Google Chat `<users/all>` in a task or its result is posted as plain text, so an agent's draft can't ping the whole channel.
 
 Set `COMPANY_NAME` and `COMPANY_ABOUT` in `.env` and every agent knows who they
 work for.

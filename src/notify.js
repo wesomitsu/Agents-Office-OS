@@ -1,4 +1,4 @@
-// Posts a short message to Slack or Discord when a task finishes.
+// Posts a short message to Slack, Discord or Google Chat when a task finishes.
 // Set NOTIFY_WEBHOOK_URL in .env to an incoming-webhook URL to turn it on.
 export function createNotifier({ env = process.env, fetch = globalThis.fetch, log = console } = {}) {
   const url = env.NOTIFY_WEBHOOK_URL?.trim();
@@ -9,6 +9,9 @@ export function createNotifier({ env = process.env, fetch = globalThis.fetch, lo
   const onlyFailed = env.NOTIFY_ON?.trim().toLowerCase() === 'failed';
   // Discord also hands out webhook URLs on its canary and ptb hosts, and some with a /api/v10/ style version.
   const discord = /^https:\/\/(?:(?:canary|ptb)\.)?(?:discord|discordapp)\.com\/api\/(?:v\d+\/)?webhooks\//i.test(url);
+
+  // Google Chat incoming webhooks take { text } too, but show it as written (no &lt; escaping).
+  const googleChat = /^https:\/\/chat\.googleapis\.com\//i.test(url);
 
   return async function notify(task, agent) {
     if (onlyFailed && task.status !== 'failed') return;
@@ -24,6 +27,8 @@ export function createNotifier({ env = process.env, fetch = globalThis.fetch, lo
         // Agent output is model text: never let an "@everyone" or "<!channel>" in it ping the whole channel.
         body: JSON.stringify(discord
           ? { content: link ? (head + preview).slice(0, 1990 - link.length) + link : text.slice(0, 1990), allowed_mentions: { parse: [] } }
+          : googleChat
+          ? { text: text.replace(/<users\/all>/gi, '@all') }
           : { text: text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') }),
       });
       if (!res.ok) log.warn(`Notification webhook returned ${res.status}`);
