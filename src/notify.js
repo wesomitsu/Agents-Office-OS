@@ -1,17 +1,18 @@
 // Posts a short message to Slack, Discord or Google Chat when a task finishes.
-// Set NOTIFY_WEBHOOK_URL in .env to an incoming-webhook URL to turn it on.
+// Set NOTIFY_WEBHOOK_URL in .env to an incoming-webhook URL to turn it on, or to
+// several separated by commas or spaces to post to each (say, Slack and Discord).
 export function createNotifier({ env = process.env, fetch = globalThis.fetch, log = console } = {}) {
-  const url = env.NOTIFY_WEBHOOK_URL?.trim();
-  if (!url) return async () => {};
+  const urls = [...new Set((env.NOTIFY_WEBHOOK_URL ?? '').split(/[\s,]+/).filter(Boolean))];
+  if (!urls.length) return async () => {};
   // OFFICE_URL (e.g. https://office.example.com) adds a link that opens the task.
   const office = env.OFFICE_URL?.trim().replace(/\/+$/, '');
   // NOTIFY_ON=failed: only post when a task fails, for busy offices.
   const onlyFailed = env.NOTIFY_ON?.trim().toLowerCase() === 'failed';
   // Discord also hands out webhook URLs on its canary and ptb hosts, and some with a /api/v10/ style version.
-  const discord = /^https:\/\/(?:(?:canary|ptb)\.)?(?:discord|discordapp)\.com\/api\/(?:v\d+\/)?webhooks\//i.test(url);
+  const isDiscord = (url) => /^https:\/\/(?:(?:canary|ptb)\.)?(?:discord|discordapp)\.com\/api\/(?:v\d+\/)?webhooks\//i.test(url);
 
   // Google Chat incoming webhooks take { text } too, but show it as written (no &lt; escaping).
-  const googleChat = /^https:\/\/chat\.googleapis\.com\//i.test(url);
+  const isGoogleChat = (url) => /^https:\/\/chat\.googleapis\.com\//i.test(url);
 
   return async function notify(task, agent) {
     if (onlyFailed && task.status !== 'failed') return;
@@ -19,7 +20,14 @@ export function createNotifier({ env = process.env, fetch = globalThis.fetch, lo
     const head = task.status === 'failed' ? `❌ ${who} couldn't finish "${task.title}": ${task.error}` : `✅ ${who} finished "${task.title}"`;
     const preview = task.status === 'done' && task.output ? `\n\n${task.output.slice(0, 1500)}${task.output.length > 1500 ? '…' : ''}` : '';
     const link = office && task.id ? `\n\n${office}/#task=${task.id}` : '';
+    // Each webhook is posted to on its own, so one that's down doesn't stop the others.
+    await Promise.all(urls.map((url) => post(url, head, preview, link)));
+  };
+
+  async function post(url, head, preview, link) {
     const text = head + preview + link;
+    const discord = isDiscord(url);
+    const googleChat = isGoogleChat(url);
     try {
       const res = await fetch(url, {
         method: 'POST',
@@ -36,5 +44,5 @@ export function createNotifier({ env = process.env, fetch = globalThis.fetch, lo
       // A broken webhook should never break the office.
       log.warn(`Notification webhook failed: ${err.message}`);
     }
-  };
+  }
 }

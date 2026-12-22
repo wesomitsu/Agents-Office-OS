@@ -95,3 +95,20 @@ test('sends Google Chat text as written, without pinging the whole space', async
   );
   assert.equal(calls[0].body.text, '✅ 📣 Sky (Social Media) finished "Q&A"\n\nUse <b> & ask @all');
 });
+
+test('posts to every webhook in a comma-separated list, each in its own format', async () => {
+  const calls = [];
+  const warnings = [];
+  const fetch = async (url, init) => {
+    calls.push({ url, body: JSON.parse(init.body) });
+    if (url.includes('slack')) throw new Error('connection refused');
+    return { ok: true };
+  };
+  const env = { NOTIFY_WEBHOOK_URL: 'https://hooks.slack.com/services/T/B/X, https://discord.com/api/webhooks/1/abc,https://hooks.slack.com/services/T/B/X' };
+  await createNotifier({ env, fetch, log: { warn: (m) => warnings.push(m) } })({ status: 'done', title: 'Launch post', output: 'a < b' }, agent);
+  assert.deepEqual(calls.map((c) => c.url), ['https://hooks.slack.com/services/T/B/X', 'https://discord.com/api/webhooks/1/abc']);
+  assert.equal(calls[0].body.text, '✅ 📣 Sky (Social Media) finished "Launch post"\n\na &lt; b');
+  assert.equal(calls[1].body.content, '✅ 📣 Sky (Social Media) finished "Launch post"\n\na < b');
+  // The Slack hook failing is logged and doesn't stop the Discord post.
+  assert.deepEqual(warnings, ['Notification webhook failed: connection refused']);
+});
