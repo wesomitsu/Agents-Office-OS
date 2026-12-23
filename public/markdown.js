@@ -12,6 +12,20 @@ function inline(text) {
   return s.replace(/\u0000(\d+)\u0000/g, (_, i) => `<code>${codes[i]}</code>`);
 }
 
+// A table row's cells: "| a | b |" or "a | b", with \| for a pipe inside a cell.
+const cells = (line) => line.trim().replace(/^\|/, '').replace(/(^|[^\\])\|$/, '$1').split(/(?<!\\)\|/).map((c) => c.trim().replace(/\\\|/g, '|'));
+const isDivider = (line) => /^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$/.test(line) && line.includes('-');
+
+// A GitHub-style table: a header row, a |---|:---:| divider, then rows. Column
+// alignment is written inline so it survives copying into docs and email.
+function table(head, divider, rows) {
+  const align = cells(divider).map((c) => (c.endsWith(':') ? (c.startsWith(':') ? 'center' : 'right') : c.startsWith(':') ? 'left' : ''));
+  // Rows are cut or padded to the header's width, as GitHub does.
+  const row = (values, tag) =>
+    `<tr>${head.map((_, i) => `<${tag}${align[i] ? ` style="text-align:${align[i]}"` : ''}>${inline(values[i] ?? '')}</${tag}>`).join('')}</tr>`;
+  return `<table><thead>${row(head, 'th')}</thead>${rows.length ? `<tbody>${rows.map((r) => row(r, 'td')).join('')}</tbody>` : ''}</table>`;
+}
+
 export function renderMarkdown(src) {
   const out = [];
   const lines = String(src ?? '').replace(/\r\n?/g, '\n').split('\n');
@@ -35,6 +49,16 @@ export function renderMarkdown(src) {
       const code = [];
       while (++i < lines.length && !lines[i].startsWith('```')) code.push(lines[i]);
       out.push(`<pre><code>${esc(code.join('\n'))}</code></pre>`);
+      continue;
+    }
+    if (line.includes('|') && i + 1 < lines.length && isDivider(lines[i + 1]) && cells(line).length === cells(lines[i + 1]).length) {
+      flushPara();
+      flushList();
+      const head = cells(line);
+      const divider = lines[++i];
+      const rows = [];
+      while (i + 1 < lines.length && lines[i + 1].includes('|') && lines[i + 1].trim()) rows.push(cells(lines[++i]));
+      out.push(table(head, divider, rows));
       continue;
     }
     const heading = line.match(/^(#{1,4})\s+(.*)$/);
