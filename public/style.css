@@ -184,6 +184,7 @@ label.check input { width: auto; }
 .output code { font: 13px ui-monospace, SFMono-Regular, Menlo, monospace; }
 .output pre { margin: 8px 0; }
 .output a { color: var(--accent); }
+.output blockquote { margin: 8px 0; padding: 0 12px; border-left: 3px solid var(--line); color: var(--muted); }
 .output table { border-collapse: collapse; margin: 8px 0; font-size: 14px; }
 .output th, .output td { border: 1px solid var(--line); padding: 4px 8px; text-align: left; vertical-align: top; }
 .output th { background: var(--panel); }
