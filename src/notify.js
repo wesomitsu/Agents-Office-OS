@@ -1,4 +1,4 @@
-// Posts a short message to Slack, Discord or Google Chat when a task finishes.
+// Posts a short message to Slack, Discord, Google Chat or Microsoft Teams when a task finishes.
 // Set NOTIFY_WEBHOOK_URL in .env to an incoming-webhook URL to turn it on, or to
 // several separated by commas or spaces to post to each (say, Slack and Discord).
 export function createNotifier({ env = process.env, fetch = globalThis.fetch, log = console } = {}) {
@@ -14,6 +14,11 @@ export function createNotifier({ env = process.env, fetch = globalThis.fetch, lo
   // Google Chat incoming webhooks take { text } too, but show it as written (no &lt; escaping).
   const isGoogleChat = (url) => /^https:\/\/chat\.googleapis\.com\//i.test(url);
 
+  // Microsoft Teams Workflows webhooks (Power Automate's "when a Teams webhook request is
+  // received") only accept an Adaptive Card; plain { text } is rejected.
+  const isTeamsWorkflow = (url) =>
+    /^https:\/\/[^/]+\.logic\.azure\.com(?::443)?\/workflows\//i.test(url) || /^https:\/\/[^/]+\.api\.powerplatform\.com(?::443)?\/powerautomate\//i.test(url);
+
   return async function notify(task, agent) {
     if (onlyFailed && task.status !== 'failed') return;
     const who = agent ? `${agent.emoji ?? ''} ${agent.name} (${agent.role})`.trim() : 'An agent';
@@ -28,6 +33,7 @@ export function createNotifier({ env = process.env, fetch = globalThis.fetch, lo
     const text = head + preview + link;
     const discord = isDiscord(url);
     const googleChat = isGoogleChat(url);
+    const teams = isTeamsWorkflow(url);
     try {
       const res = await fetch(url, {
         method: 'POST',
@@ -35,6 +41,12 @@ export function createNotifier({ env = process.env, fetch = globalThis.fetch, lo
         // Agent output is model text: never let an "@everyone" or "<!channel>" in it ping the whole channel.
         body: JSON.stringify(discord
           ? { content: link ? (head + preview).slice(0, 1990 - link.length) + link : text.slice(0, 1990), allowed_mentions: { parse: [] } }
+          : teams
+          ? { type: 'message', attachments: [{ contentType: 'application/vnd.microsoft.card.adaptive', content: {
+              type: 'AdaptiveCard', $schema: 'http://adaptivecards.io/schemas/adaptive-card.json', version: '1.4',
+              // A card's text only mentions someone through an explicit msteams entity, so model text can't ping anyone.
+              body: [{ type: 'TextBlock', text, wrap: true }],
+            } }] }
           : googleChat
           ? { text: text.replace(/<users\/all>/gi, '@all') }
           : { text: text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') }),

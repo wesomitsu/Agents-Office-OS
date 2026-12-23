@@ -112,3 +112,31 @@ test('posts to every webhook in a comma-separated list, each in its own format',
   // The Slack hook failing is logged and doesn't stop the Discord post.
   assert.deepEqual(warnings, ['Notification webhook failed: connection refused']);
 });
+
+test('sends Microsoft Teams Workflows webhooks an Adaptive Card', async () => {
+  const { calls, fetch } = capture();
+  const urls = [
+    'https://prod-12.westus.logic.azure.com:443/workflows/abc/triggers/manual/paths/invoke?api-version=2016-06-01&sig=x',
+    'https://default1.environment.api.powerplatform.com/powerautomate/automations/direct/workflows/abc/triggers/manual/paths/invoke',
+  ];
+  await createNotifier({ env: { NOTIFY_WEBHOOK_URL: urls.join(','), OFFICE_URL: 'https://office.example.com' }, fetch })(
+    { id: 't1', status: 'done', title: 'Launch post', output: 'Hello <team> & @everyone' },
+    agent,
+  );
+  assert.equal(calls.length, 2);
+  for (const call of calls) {
+    assert.equal(call.body.type, 'message');
+    const [attachment] = call.body.attachments;
+    assert.equal(attachment.contentType, 'application/vnd.microsoft.card.adaptive');
+    assert.equal(attachment.content.type, 'AdaptiveCard');
+    assert.deepEqual(attachment.content.body, [{ type: 'TextBlock', wrap: true,
+      text: '✅ 📣 Sky (Social Media) finished "Launch post"\n\nHello <team> & @everyone\n\nhttps://office.example.com/#task=t1' }]);
+  }
+});
+
+test('keeps Slack-style text for other Azure addresses', async () => {
+  const { calls, fetch } = capture();
+  await createNotifier({ env: { NOTIFY_WEBHOOK_URL: 'https://example.logic.azure.com.evil.test/workflows/x' }, fetch })({ status: 'failed', title: 't', error: 'e' }, agent);
+  assert.equal(calls[0].body.attachments, undefined);
+  assert.equal(typeof calls[0].body.text, 'string');
+});
