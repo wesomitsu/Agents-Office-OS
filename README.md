@@ -150,7 +150,7 @@ do, and a brief (tone of voice, products, things to never say) that's added to
 every agent's instructions. `COMPANY_NAME` and `COMPANY_ABOUT` in `.env` are only
 the starting values.
 
-Set `NOTIFY_WEBHOOK_URL` to a Slack, Discord or Google Chat incoming-webhook URL (Discord's canary and ptb addresses work too), or several separated by commas to post to each, and the
+Set `NOTIFY_WEBHOOK_URL` to a Slack, Discord or Google Chat incoming-webhook URL (Discord's canary and ptb addresses work too), or a Microsoft Teams Workflows webhook URL (from the "Post to a channel when a webhook request is received" workflow; the message is sent as the Adaptive Card it expects), or several separated by commas to post to each, and the
 office posts a message (with a preview of the result) whenever a task finishes
 or fails, and when an agent answers a follow-up (or can't). Set `OFFICE_URL` (the address you open the office at) and each
 message ends with a link that opens that task's result. Set `NOTIFY_ON=failed`
