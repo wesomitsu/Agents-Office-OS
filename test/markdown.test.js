@@ -22,3 +22,18 @@ test('plainText drops Markdown marks but keeps the words and links', () => {
   const md = '## Plan\n\n* Draft **post** with `#launch`\n1. *Soon*\n\nSee [docs](https://example.com).\n\n```\nkeep **this**\n```';
   assert.equal(plainText(md), 'Plan\n\n- Draft post with #launch\n1. Soon\n\nSee docs (https://example.com).\n\nkeep **this**');
 });
+
+test('renders tables with alignment, inline marks and escaped pipes', () => {
+  const md = 'Plan:\n\n| Channel | Posts | Note |\n|:--|--:|:-:|\n| **X** | 3 | a \\| b |\n| LinkedIn | 1 |\n\nAfter';
+  const html = renderMarkdown(md);
+  assert.match(html, /<p>Plan:<\/p>\n<table><thead><tr><th style="text-align:left">Channel<\/th><th style="text-align:right">Posts<\/th><th style="text-align:center">Note<\/th><\/tr><\/thead>/);
+  assert.match(html, /<tr><td style="text-align:left"><strong>X<\/strong><\/td><td style="text-align:right">3<\/td><td style="text-align:center">a \| b<\/td><\/tr>/);
+  // A short row is padded to the header's width.
+  assert.match(html, /<td style="text-align:left">LinkedIn<\/td><td style="text-align:right">1<\/td><td style="text-align:center"><\/td><\/tr><\/tbody><\/table>\n<p>After<\/p>/);
+});
+
+test('leaves pipes that are not a table as text', () => {
+  assert.equal(renderMarkdown('a | b\nc | d'), '<p>a | b<br>c | d</p>');
+  assert.equal(renderMarkdown('| a | b |\n|---|'), '<p>| a | b |<br>|---|</p>');
+  assert.ok(!renderMarkdown('| <img src=x> |\n|---|').includes('<img'));
+});
