@@ -61,6 +61,23 @@ export function renderMarkdown(src) {
       out.push(table(head, divider, rows));
       continue;
     }
+    // A line of three or more -, * or _ (spaces allowed) is a divider; agents put them between sections.
+    if (/^ {0,3}([-*_])(\s*\1){2,}\s*$/.test(line)) {
+      flushPara();
+      flushList();
+      out.push('<hr>');
+      continue;
+    }
+    // > lines are a quote, e.g. a customer's message the reply answers.
+    if (/^\s*>/.test(line)) {
+      flushPara();
+      flushList();
+      const quote = [];
+      while (i < lines.length && /^\s*>/.test(lines[i])) quote.push(lines[i++].replace(/^\s*> ?/, ''));
+      i--;
+      out.push(`<blockquote>${renderMarkdown(quote.join('\n'))}</blockquote>`);
+      continue;
+    }
     const heading = line.match(/^(#{1,4})\s+(.*)$/);
     const bullet = line.match(/^\s*[-*]\s+(.*)$/);
     const numbered = line.match(/^\s*\d+[.)]\s+(.*)$/);
@@ -104,6 +121,7 @@ export function plainText(src) {
       return [
         line
           .replace(/^#{1,4}\s+/, '')
+          .replace(/^\s*>\s?/, '')
           .replace(/^(\s*)\*(\s+)/, '$1-$2')
           .replace(/`([^`]+)`/g, '$1')
           .replace(/\*\*([^*]+)\*\*/g, '$1')

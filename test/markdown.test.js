@@ -37,3 +37,14 @@ test('leaves pipes that are not a table as text', () => {
   assert.equal(renderMarkdown('| a | b |\n|---|'), '<p>| a | b |<br>|---|</p>');
   assert.ok(!renderMarkdown('| <img src=x> |\n|---|').includes('<img'));
 });
+
+test('renders dividers and quotes', () => {
+  const html = renderMarkdown('Intro\n\n---\n\n> Hi, my **order** is late\n> - item one\n\nReply\n* * *\nEnd');
+  assert.equal(html, '<p>Intro</p>\n<hr>\n<blockquote><p>Hi, my <strong>order</strong> is late</p>\n<ul><li>item one</li></ul></blockquote>\n<p>Reply</p>\n<hr>\n<p>End</p>');
+  assert.ok(!renderMarkdown('> <script>x</script>').includes('<script'));
+  assert.equal(renderMarkdown('- a\n- b'), '<ul><li>a</li><li>b</li></ul>');
+});
+
+test('plainText drops quote marks', () => {
+  assert.equal(plainText('> Hi there\n> **Thanks**'), 'Hi there\nThanks');
+});
