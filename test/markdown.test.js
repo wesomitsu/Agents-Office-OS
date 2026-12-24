@@ -69,3 +69,14 @@ test('strikes through ~~text~~, in HTML and plain text', () => {
   assert.equal(renderMarkdown('a ~~ b ~~ c and ~x~'), '<p>a ~~ b ~~ c and ~x~</p>');
   assert.equal(renderMarkdown('`~~a~~`'), '<p><code>~~a~~</code></p>');
 });
+
+test('nests indented list items under the item above them', () => {
+  const md = '1. Launch week\n   - Email on Monday\n   - [ ] Post on X\n2. Follow-up\n\t* Survey\n\t\t1. Ask about price\n- Separate list';
+  assert.equal(
+    renderMarkdown(md),
+    '<ol><li>Launch week<ul><li>Email on Monday</li><li class="check">☐ Post on X</li></ul></li>' +
+      '<li>Follow-up<ul><li>Survey<ol><li>Ask about price</li></ol></li></ul></li></ol><ul><li>Separate list</li></ul>',
+  );
+  assert.equal(renderMarkdown('- a\n- b'), '<ul><li>a</li><li>b</li></ul>');
+  assert.equal(renderMarkdown('  - a\n- b'), '<ul><li>a</li><li>b</li></ul>');
+});

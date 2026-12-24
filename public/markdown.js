@@ -31,11 +31,32 @@ function table(head, divider, rows) {
 // "- [ ] Book the venue" and "- [x] Draft the post" are a checklist item, shown with a box
 // (as characters, so they survive copying into docs, email and plain text).
 const CHECK = /^\[([ xX])\]\s+(.*)$/;
-function item(text) {
+function item(text, children = '') {
   const check = text.match(CHECK);
-  if (!check) return `<li>${inline(text)}</li>`;
+  if (!check) return `<li>${inline(text)}${children}</li>`;
   const done = check[1] !== ' ';
-  return `<li class="check${done ? ' done' : ''}">${done ? '☑' : '☐'} ${inline(check[2])}</li>`;
+  return `<li class="check${done ? ' done' : ''}">${done ? '☑' : '☐'} ${inline(check[2])}${children}</li>`;
+}
+
+// List lines { indent, tag, start, text } as nested lists: a line indented more
+// than the one before it belongs to that item, like "1. Launch" then "   - Email".
+// A numbered list split by a paragraph ("1. Step", text, "2. Step") keeps counting from its first number.
+function lists(items, from = 0, to = items.length) {
+  const level = items[from].indent;
+  let html = '';
+  let i = from;
+  while (i < to) {
+    const { tag, start } = items[i];
+    let lis = '';
+    while (i < to && items[i].tag === tag) {
+      let j = i + 1;
+      while (j < to && items[j].indent > level) j++;
+      lis += item(items[i].text, j > i + 1 ? lists(items, i + 1, j) : '');
+      i = j;
+    }
+    html += `<${tag}${start !== 1 ? ` start="${start}"` : ''}>${lis}</${tag}>`;
+  }
+  return html;
 }
 
 export function renderMarkdown(src) {
@@ -48,8 +69,7 @@ export function renderMarkdown(src) {
     para = [];
   };
   const flushList = () => {
-    // A numbered list split by a paragraph ("1. Step", text, "2. Step") keeps counting from its first number.
-    if (list) out.push(`<${list.tag}${list.start !== 1 ? ` start="${list.start}"` : ''}>${list.items.map(item).join('')}</${list.tag}>`);
+    if (list) out.push(lists(list));
     list = null;
   };
 
@@ -102,9 +122,9 @@ export function renderMarkdown(src) {
     } else if (bullet || numbered) {
       flushPara();
       const tag = bullet ? 'ul' : 'ol';
-      if (list?.tag !== tag) flushList();
-      list ??= { tag, items: [], start: numbered ? Number(numbered[1]) : 1 };
-      list.items.push(bullet ? bullet[1] : numbered[2]);
+      const indent = line.match(/^\s*/)[0].replace(/\t/g, '    ').length;
+      list ??= [];
+      list.push({ indent, tag, start: numbered ? Number(numbered[1]) : 1, text: bullet ? bullet[1] : numbered[2] });
     } else if (!line.trim()) {
       flushPara();
       flushList();
