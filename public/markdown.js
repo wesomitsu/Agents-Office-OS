@@ -7,6 +7,8 @@ function inline(text) {
   let s = esc(text).replace(/`([^`]+)`/g, (_, c) => `\u0000${codes.push(c) - 1}\u0000`);
   s = s
     .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+    // ~~old~~ is struck through, as in "~~$49~~ $39".
+    .replace(/~~(?=\S)([^~]*\S)~~/g, '<del>$1</del>')
     .replace(/(^|[^*])\*([^*\s][^*]*)\*/g, '$1<em>$2</em>')
     .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
   return s.replace(/\u0000(\d+)\u0000/g, (_, i) => `<code>${codes[i]}</code>`);
@@ -137,6 +139,8 @@ export function plainText(src) {
           .replace(/^(\s*)[-*]\s+\[([ xX])\]\s+/, (_, pad, c) => `${pad}${c === ' ' ? '☐' : '☑'} `)
           .replace(/`([^`]+)`/g, '$1')
           .replace(/\*\*([^*]+)\*\*/g, '$1')
+          // Struck-through text keeps its line (U+0336 on each character), so "~~$49~~ $39" doesn't read as two prices.
+          .replace(/~~(?=\S)([^~]*\S)~~/g, (_, t) => [...t].map((c) => `${c}\u0336`).join(''))
           .replace(/(^|[^*])\*([^*\s][^*]*)\*/g, '$1$2')
           .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '$1 ($2)'),
       ];
