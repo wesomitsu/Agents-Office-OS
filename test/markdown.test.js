@@ -62,3 +62,10 @@ test('shows checklists with boxes, in HTML and plain text', () => {
   assert.equal(plainText(md), '☐ Book the venue\n☑ Draft the post\n- Plain item');
   assert.equal(renderMarkdown('- [link](https://example.com)'), '<ul><li><a href="https://example.com" target="_blank" rel="noopener noreferrer">link</a></li></ul>');
 });
+
+test('strikes through ~~text~~, in HTML and plain text', () => {
+  assert.equal(renderMarkdown('Now ~~$49~~ $39'), '<p>Now <del>$49</del> $39</p>');
+  assert.equal(plainText('Now ~~$49~~ $39'), 'Now $\u03364\u03369\u0336 $39');
+  assert.equal(renderMarkdown('a ~~ b ~~ c and ~x~'), '<p>a ~~ b ~~ c and ~x~</p>');
+  assert.equal(renderMarkdown('`~~a~~`'), '<p><code>~~a~~</code></p>');
+});
