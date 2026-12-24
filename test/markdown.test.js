@@ -48,3 +48,10 @@ test('renders dividers and quotes', () => {
 test('plainText drops quote marks', () => {
   assert.equal(plainText('> Hi there\n> **Thanks**'), 'Hi there\nThanks');
 });
+
+test('a numbered list split by text keeps counting from its first number', () => {
+  const html = renderMarkdown('1. Write the post\n\nIt should be short.\n\n2. Pick a time\n3. Schedule it');
+  assert.match(html, /<ol><li>Write the post<\/li><\/ol>\n<p>It should be short.<\/p>\n<ol start="2"><li>Pick a time<\/li><li>Schedule it<\/li><\/ol>/);
+  assert.match(renderMarkdown('0. Zero\n1. One'), /^<ol start="0"><li>Zero/);
+  assert.match(renderMarkdown('1. One'), /^<ol><li>One/);
+});

@@ -36,7 +36,8 @@ export function renderMarkdown(src) {
     para = [];
   };
   const flushList = () => {
-    if (list) out.push(`<${list.tag}>${list.items.map((i) => `<li>${inline(i)}</li>`).join('')}</${list.tag}>`);
+    // A numbered list split by a paragraph ("1. Step", text, "2. Step") keeps counting from its first number.
+    if (list) out.push(`<${list.tag}${list.start !== 1 ? ` start="${list.start}"` : ''}>${list.items.map((i) => `<li>${inline(i)}</li>`).join('')}</${list.tag}>`);
     list = null;
   };
 
@@ -80,7 +81,7 @@ export function renderMarkdown(src) {
     }
     const heading = line.match(/^(#{1,4})\s+(.*)$/);
     const bullet = line.match(/^\s*[-*]\s+(.*)$/);
-    const numbered = line.match(/^\s*\d+[.)]\s+(.*)$/);
+    const numbered = line.match(/^\s*(\d{1,9})[.)]\s+(.*)$/);
     if (heading) {
       flushPara();
       flushList();
@@ -90,8 +91,8 @@ export function renderMarkdown(src) {
       flushPara();
       const tag = bullet ? 'ul' : 'ol';
       if (list?.tag !== tag) flushList();
-      list ??= { tag, items: [] };
-      list.items.push((bullet ?? numbered)[1]);
+      list ??= { tag, items: [], start: numbered ? Number(numbered[1]) : 1 };
+      list.items.push(bullet ? bullet[1] : numbered[2]);
     } else if (!line.trim()) {
       flushPara();
       flushList();
