@@ -26,6 +26,16 @@ function table(head, divider, rows) {
   return `<table><thead>${row(head, 'th')}</thead>${rows.length ? `<tbody>${rows.map((r) => row(r, 'td')).join('')}</tbody>` : ''}</table>`;
 }
 
+// "- [ ] Book the venue" and "- [x] Draft the post" are a checklist item, shown with a box
+// (as characters, so they survive copying into docs, email and plain text).
+const CHECK = /^\[([ xX])\]\s+(.*)$/;
+function item(text) {
+  const check = text.match(CHECK);
+  if (!check) return `<li>${inline(text)}</li>`;
+  const done = check[1] !== ' ';
+  return `<li class="check${done ? ' done' : ''}">${done ? '☑' : '☐'} ${inline(check[2])}</li>`;
+}
+
 export function renderMarkdown(src) {
   const out = [];
   const lines = String(src ?? '').replace(/\r\n?/g, '\n').split('\n');
@@ -37,7 +47,7 @@ export function renderMarkdown(src) {
   };
   const flushList = () => {
     // A numbered list split by a paragraph ("1. Step", text, "2. Step") keeps counting from its first number.
-    if (list) out.push(`<${list.tag}${list.start !== 1 ? ` start="${list.start}"` : ''}>${list.items.map((i) => `<li>${inline(i)}</li>`).join('')}</${list.tag}>`);
+    if (list) out.push(`<${list.tag}${list.start !== 1 ? ` start="${list.start}"` : ''}>${list.items.map(item).join('')}</${list.tag}>`);
     list = null;
   };
 
@@ -124,6 +134,7 @@ export function plainText(src) {
           .replace(/^#{1,4}\s+/, '')
           .replace(/^\s*>\s?/, '')
           .replace(/^(\s*)\*(\s+)/, '$1-$2')
+          .replace(/^(\s*)[-*]\s+\[([ xX])\]\s+/, (_, pad, c) => `${pad}${c === ' ' ? '☐' : '☑'} `)
           .replace(/`([^`]+)`/g, '$1')
           .replace(/\*\*([^*]+)\*\*/g, '$1')
           .replace(/(^|[^*])\*([^*\s][^*]*)\*/g, '$1$2')

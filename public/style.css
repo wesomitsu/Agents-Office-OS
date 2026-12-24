@@ -181,6 +181,8 @@ label.check input { width: auto; }
 .output { background: var(--bg); border: 1px solid var(--line); padding: 4px 14px; border-radius: 10px; max-height: 60vh; overflow: auto; overflow-wrap: anywhere; }
 .output h3, .output h4, .output h5, .output h6 { margin: 12px 0 4px; }
 .output ul, .output ol { padding-left: 20px; }
+.output li.check { list-style: none; margin-left: -18px; }
+.output li.check.done { color: var(--muted); }
 .output code { font: 13px ui-monospace, SFMono-Regular, Menlo, monospace; }
 .output pre { margin: 8px 0; }
 .output a { color: var(--accent); }

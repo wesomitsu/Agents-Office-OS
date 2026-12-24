@@ -55,3 +55,10 @@ test('a numbered list split by text keeps counting from its first number', () =>
   assert.match(renderMarkdown('0. Zero\n1. One'), /^<ol start="0"><li>Zero/);
   assert.match(renderMarkdown('1. One'), /^<ol><li>One/);
 });
+
+test('shows checklists with boxes, in HTML and plain text', () => {
+  const md = '- [ ] Book the venue\n- [x] Draft **the post**\n- Plain item';
+  assert.equal(renderMarkdown(md), '<ul><li class="check">☐ Book the venue</li><li class="check done">☑ Draft <strong>the post</strong></li><li>Plain item</li></ul>');
+  assert.equal(plainText(md), '☐ Book the venue\n☑ Draft the post\n- Plain item');
+  assert.equal(renderMarkdown('- [link](https://example.com)'), '<ul><li><a href="https://example.com" target="_blank" rel="noopener noreferrer">link</a></li></ul>');
+});
