@@ -80,3 +80,21 @@ test('nests indented list items under the item above them', () => {
   assert.equal(renderMarkdown('- a\n- b'), '<ul><li>a</li><li>b</li></ul>');
   assert.equal(renderMarkdown('  - a\n- b'), '<ul><li>a</li><li>b</li></ul>');
 });
+
+test('links bare web addresses, leaving trailing punctuation outside', () => {
+  const a = (url) => `<a href="${url}" target="_blank" rel="noopener noreferrer">${url}</a>`;
+  assert.equal(renderMarkdown('See https://example.com/pricing.'), `<p>See ${a('https://example.com/pricing')}.</p>`);
+  assert.equal(renderMarkdown('(docs: https://example.com/a_(b))'), `<p>(docs: ${a('https://example.com/a_(b)')})</p>`);
+  assert.equal(renderMarkdown('https://example.com/?a=1&b=2, then'), `<p>${a('https://example.com/?a=1&amp;b=2')}, then</p>`);
+  assert.equal(renderMarkdown('**Live:** https://example.com/*draft*'), `<p><strong>Live:</strong> ${a('https://example.com/*draft')}*</p>`);
+});
+
+test('does not link addresses twice, in code, or outside http(s)', () => {
+  assert.equal(
+    renderMarkdown('[**docs**](https://example.com)'),
+    '<p><a href="https://example.com" target="_blank" rel="noopener noreferrer"><strong>docs</strong></a></p>',
+  );
+  assert.equal(renderMarkdown('`curl https://example.com`'), '<p><code>curl https://example.com</code></p>');
+  assert.equal(renderMarkdown('javascript:alert(1) and ftp://x.com'), '<p>javascript:alert(1) and ftp://x.com</p>');
+  assert.ok(!renderMarkdown('https://x.com/"onmouseover="alert(1)').includes('"onmouseover'));
+});
