@@ -2,15 +2,43 @@
 // first, so model output can never inject markup or scripts.
 const esc = (s) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
-function inline(text) {
-  const codes = [];
-  let s = esc(text).replace(/`([^`]+)`/g, (_, c) => `\u0000${codes.push(c) - 1}\u0000`);
-  s = s
+// A bare address like https://example.com/pricing becomes a link too. Trailing
+// punctuation ("see https://example.com.") and an unmatched ")" stay outside it.
+const BARE_URL = /https?:\/\/(?:(?!&quot;|&#39;|&lt;|&gt;)[^\s<])+/g;
+function bareUrl(url) {
+  let tail = '';
+  for (;;) {
+    const m = url.match(/(?:[.,;:!?*_~]|&amp;)$/) ?? (url.endsWith(')') && (url.match(/\(/g)?.length ?? 0) < (url.match(/\)/g)?.length ?? 0) ? [')'] : null);
+    if (!m) break;
+    tail = m[0] + tail;
+    url = url.slice(0, -m[0].length);
+  }
+  return { url, tail };
+}
+
+const linkTo = (href, label) => `<a href="${href}" target="_blank" rel="noopener noreferrer">${label}</a>`;
+
+const emphasis = (s) =>
+  s
     .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
     // ~~old~~ is struck through, as in "~~$49~~ $39".
     .replace(/~~(?=\S)([^~]*\S)~~/g, '<del>$1</del>')
-    .replace(/(^|[^*])\*([^*\s][^*]*)\*/g, '$1<em>$2</em>')
-    .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
+    .replace(/(^|[^*])\*([^*\s][^*]*)\*/g, '$1<em>$2</em>');
+
+function inline(text) {
+  const codes = [];
+  const links = [];
+  const keep = (html) => `\u0001${links.push(html) - 1}\u0001`;
+  let s = esc(text).replace(/`([^`]+)`/g, (_, c) => `\u0000${codes.push(c) - 1}\u0000`);
+  // Links are set aside before emphasis, so a * or ~~ in an address can't break
+  // it, and the address of a [label](address) isn't linked a second time.
+  s = s
+    .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, (_, label, href) => keep(linkTo(href, emphasis(label))))
+    .replace(BARE_URL, (match) => {
+      const { url, tail } = bareUrl(match);
+      return /^https?:\/\/[^/?#]/.test(url) ? keep(linkTo(url, url)) + tail : match;
+    });
+  s = emphasis(s).replace(/\u0001(\d+)\u0001/g, (_, i) => links[i]);
   return s.replace(/\u0000(\d+)\u0000/g, (_, i) => `<code>${codes[i]}</code>`);
 }
 
