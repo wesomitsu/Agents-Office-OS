@@ -18,12 +18,19 @@ function bareUrl(url) {
 
 const linkTo = (href, label) => `<a href="${href}" target="_blank" rel="noopener noreferrer">${label}</a>`;
 
+// __bold__ and _italic_, as some models write them. Like CommonMark, an underscore
+// inside a word (snake_case, file_name.txt) is left alone.
+const STRONG_UNDERSCORE = /(^|[^\p{L}\p{N}_])__(?=[^\s_])([^_]*[^\s_])__(?![\p{L}\p{N}_])/gu;
+const EM_UNDERSCORE = /(^|[^\p{L}\p{N}_])_(?=[^\s_])([^_]*[^\s_])_(?![\p{L}\p{N}_])/gu;
+
 const emphasis = (s) =>
   s
     .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
     // ~~old~~ is struck through, as in "~~$49~~ $39".
     .replace(/~~(?=\S)([^~]*\S)~~/g, '<del>$1</del>')
-    .replace(/(^|[^*])\*([^*\s][^*]*)\*/g, '$1<em>$2</em>');
+    .replace(/(^|[^*])\*([^*\s][^*]*)\*/g, '$1<em>$2</em>')
+    .replace(STRONG_UNDERSCORE, '$1<strong>$2</strong>')
+    .replace(EM_UNDERSCORE, '$1<em>$2</em>');
 
 function inline(text) {
   const codes = [];
@@ -185,6 +192,10 @@ export function plainText(src) {
           .replace(/^\s*>\s?/, '')
           .replace(/^(\s*)\*(\s+)/, '$1-$2')
           .replace(/^(\s*)[-*]\s+\[([ xX])\]\s+/, (_, pad, c) => `${pad}${c === ' ' ? '☐' : '☑'} `)
+          // Underscores in code and addresses (`__init__`, https://x.com/_a_) are kept.
+          .split(/(`[^`]+`|https?:\/\/\S+)/)
+          .map((seg, i) => (i % 2 ? seg : seg.replace(STRONG_UNDERSCORE, '$1$2').replace(EM_UNDERSCORE, '$1$2')))
+          .join('')
           .replace(/`([^`]+)`/g, '$1')
           .replace(/\*\*([^*]+)\*\*/g, '$1')
           // Struck-through text keeps its line (U+0336 on each character), so "~~$49~~ $39" doesn't read as two prices.

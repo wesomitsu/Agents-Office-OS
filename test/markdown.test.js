@@ -98,3 +98,12 @@ test('does not link addresses twice, in code, or outside http(s)', () => {
   assert.equal(renderMarkdown('javascript:alert(1) and ftp://x.com'), '<p>javascript:alert(1) and ftp://x.com</p>');
   assert.ok(!renderMarkdown('https://x.com/"onmouseover="alert(1)').includes('"onmouseover'));
 });
+
+test('reads __bold__ and _italic_, but not underscores inside words or code', () => {
+  assert.equal(renderMarkdown('__Launch__ is _next week_.'), '<p><strong>Launch</strong> is <em>next week</em>.</p>');
+  assert.equal(renderMarkdown('Set max_retries in config_file.yml'), '<p>Set max_retries in config_file.yml</p>');
+  assert.equal(renderMarkdown('`__init__` runs _first_'), '<p><code>__init__</code> runs <em>first</em></p>');
+  assert.equal(renderMarkdown('_ spaced _'), '<p>_ spaced _</p>');
+  assert.equal(plainText('__Launch__ is _next week_, see `__init__` and max_retries'), 'Launch is next week, see __init__ and max_retries');
+  assert.equal(plainText('https://example.com/_a_ ok'), 'https://example.com/_a_ ok');
+});
