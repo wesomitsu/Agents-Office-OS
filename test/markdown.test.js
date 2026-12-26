@@ -107,3 +107,12 @@ test('reads __bold__ and _italic_, but not underscores inside words or code', ()
   assert.equal(plainText('__Launch__ is _next week_, see `__init__` and max_retries'), 'Launch is next week, see __init__ and max_retries');
   assert.equal(plainText('https://example.com/_a_ ok'), 'https://example.com/_a_ ok');
 });
+
+test('links <https://...> addresses without their angle brackets', () => {
+  const link = (u) => `<a href="${u}" target="_blank" rel="noopener noreferrer">${u}</a>`;
+  assert.equal(renderMarkdown('See <https://example.com/a?x=1&y=2>.'), `<p>See ${link('https://example.com/a?x=1&amp;y=2')}.</p>`);
+  assert.equal(renderMarkdown('Docs: <https://example.com/a_b_>'), `<p>Docs: ${link('https://example.com/a_b_')}</p>`);
+  assert.equal(renderMarkdown('`<https://example.com>`'), '<p><code>&lt;https://example.com&gt;</code></p>');
+  assert.equal(renderMarkdown('<https://>'), '<p>&lt;https://&gt;</p>');
+  assert.equal(plainText('See <https://example.com/a>.'), 'See https://example.com/a.');
+});
