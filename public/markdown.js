@@ -16,6 +16,15 @@ function bareUrl(url) {
   return { url, tail };
 }
 
+// A backslash before a Markdown mark (\*, \_, \#...) shows the mark itself, as in
+// "5 \* 3" or "\_draft\_". The mark is swapped for a private-use character so no
+// other rule sees it, and comes back (HTML-escaped) at the end.
+const ESCAPED = /\\([\\*_~[\]#.!+\-(){}<>])/g;
+const hide = (s) => s.replace(ESCAPED, (_, c) => String.fromCharCode(0xe000 + c.charCodeAt(0)));
+const unhide = (s, escape = esc) => s.replace(/[\ue000-\ue07f]/g, (c) => escape(String.fromCharCode(c.charCodeAt(0) - 0xe000)));
+// Hides escapes outside `inline code`, where a backslash is just a backslash.
+const hideOutsideCode = (s) => s.split(/(`[^`]+`)/).map((seg, i) => (i % 2 ? seg : hide(seg))).join('');
+
 const ANGLE_URL = /&lt;(https?:\/\/(?:(?!&lt;|&gt;)\S)+)&gt;/g;
 
 const linkTo = (href, label) => `<a href="${href}" target="_blank" rel="noopener noreferrer">${label}</a>`;
@@ -38,7 +47,7 @@ function inline(text) {
   const codes = [];
   const links = [];
   const keep = (html) => `\u0001${links.push(html) - 1}\u0001`;
-  let s = esc(text).replace(/`([^`]+)`/g, (_, c) => `\u0000${codes.push(c) - 1}\u0000`);
+  let s = esc(hideOutsideCode(text)).replace(/`([^`]+)`/g, (_, c) => `\u0000${codes.push(c) - 1}\u0000`);
   // Links are set aside before emphasis, so a * or ~~ in an address can't break
   // it, and the address of a [label](address) isn't linked a second time.
   s = s
@@ -50,7 +59,7 @@ function inline(text) {
       return /^https?:\/\/[^/?#]/.test(url) ? keep(linkTo(url, url)) + tail : match;
     });
   s = emphasis(s).replace(/\u0001(\d+)\u0001/g, (_, i) => links[i]);
-  return s.replace(/\u0000(\d+)\u0000/g, (_, i) => `<code>${codes[i]}</code>`);
+  return unhide(s.replace(/\u0000(\d+)\u0000/g, (_, i) => `<code>${codes[i]}</code>`));
 }
 
 // A table row's cells: "| a | b |" or "a | b", with \| for a pipe inside a cell.
@@ -191,7 +200,7 @@ export function plainText(src) {
       }
       if (inCode) return [line];
       return [
-        line
+        unhide(hideOutsideCode(line)
           .replace(/^#{1,4}\s+/, '')
           .replace(/^\s*>\s?/, '')
           .replace(/^(\s*)\*(\s+)/, '$1-$2')
@@ -206,7 +215,7 @@ export function plainText(src) {
           // Struck-through text keeps its line (U+0336 on each character), so "~~$49~~ $39" doesn't read as two prices.
           .replace(/~~(?=\S)([^~]*\S)~~/g, (_, t) => [...t].map((c) => `${c}\u0336`).join(''))
           .replace(/(^|[^*])\*([^*\s][^*]*)\*/g, '$1$2')
-          .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '$1 ($2)'),
+          .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '$1 ($2)'), (c) => c),
       ];
     })
     .join('\n');

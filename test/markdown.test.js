@@ -116,3 +116,12 @@ test('links <https://...> addresses without their angle brackets', () => {
   assert.equal(renderMarkdown('<https://>'), '<p>&lt;https://&gt;</p>');
   assert.equal(plainText('See <https://example.com/a>.'), 'See https://example.com/a.');
 });
+
+test('shows backslash-escaped marks as themselves', () => {
+  assert.equal(renderMarkdown('5 \\* 3 \\* 2 and \\_draft\\_'), '<p>5 * 3 * 2 and _draft_</p>');
+  assert.equal(renderMarkdown('\\# not a heading, \\[not a link\\](https://example.com)'), '<p># not a heading, [not a link](<a href="https://example.com" target="_blank" rel="noopener noreferrer">https://example.com</a>)</p>');
+  assert.equal(renderMarkdown('\\<b\\>'), '<p>&lt;b&gt;</p>');
+  assert.equal(renderMarkdown('`a\\*b` and C:\\Users'), '<p><code>a\\*b</code> and C:\\Users</p>');
+  assert.equal(plainText('5 \\* 3 and \\*\\*not bold\\*\\* in `a\\*b`'), '5 * 3 and **not bold** in a\\*b');
+  assert.equal(plainText('| a \\| b |'), '| a \\| b |');
+});
