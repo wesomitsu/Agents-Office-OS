@@ -330,6 +330,12 @@ test('shows the exact prompt an agent will receive, without calling a model', as
     assert.match(r.data.system, /About the company:\nBe brief\.$/);
     assert.equal(r.data.prompt, 'Refund reply\n\nOrder #12');
     assert.equal(r.data.provider, 'demo');
+    const tokens = Math.ceil((r.data.system.length + r.data.prompt.length) / 4);
+    assert.deepEqual(r.data.estimate, { tokens, cost: null, maxCost: null });
+    await api('PATCH', '/api/agents/support', { priceIn: 3, priceOut: 15, maxTokens: 1000 });
+    const priced = (await api('GET', `/api/tasks/${t.id}/prompt`)).data.estimate;
+    assert.equal(priced.cost, Math.round(((tokens * 3) / 1e6) * 10000) / 10000);
+    assert.equal(priced.maxCost, Math.round(((tokens * 3 + 1000 * 15) / 1e6) * 10000) / 10000);
     assert.equal((await api('GET', '/api/tasks/nope/prompt')).status, 404);
     assert.equal((await api('GET', '/api/office')).data.tasks[0].status, 'todo');
   });

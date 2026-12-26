@@ -23,7 +23,7 @@ them work, and read what they hand back.
 - **Duplicate**: copy any task into the new-task form to tweak and reuse it
 - **Remembers your view**: the board's search and agent filter stay put when you reload
 - **Tags**: label tasks (`launch`, `q4`...) and click a tag to see every task with it
-- **Prompt preview**: 👁 on a waiting task shows exactly what the agent will be sent
+- **Prompt preview**: 👁 on a waiting task shows exactly what the agent will be sent, about how many tokens that is, and (with prices set on the desk) roughly what it will cost, including the most it can cost with Max answer length
 - **Knows the date**: every agent is told today's date (from the computer running the office), so "posts for this week" or a campaign for next month land on the right days
 - **Per-task model**: use a stronger (or cheaper) model for one task without changing the agent
 - **Text files**: 📎 in the task form (or dropping files on Details) adds text files, like a log, a ticket export or a page's HTML, to the task's details, each under its file name
@@ -196,7 +196,7 @@ work for.
 | `POST` | `/api/tasks/:id/handoff` | Pass a finished result to another agent `{ agentId, note, run }` |
 | `POST` | `/api/tasks/:id/reply` | Send a follow-up `{ message }` on a finished task |
 | `PATCH`/`DELETE` | `/api/tasks/:id` | Edit or delete a task (deleting a running task stops it first) |
-| `GET` | `/api/tasks/:id/prompt` | The exact instructions and task text the agent will receive (no model call) |
+| `GET` | `/api/tasks/:id/prompt` | The exact instructions and task text the agent will receive (no model call), with an `estimate` of `{ tokens, cost, maxCost }` (costs `null` without prices) |
 | `POST` | `/api/tasks/:id/restore` | Undo a delete (the last 20 deleted tasks are kept) |
 | `POST` | `/api/tasks/broadcast` | One task per agent `{ title, ..., agentIds?, run? }` (default: everyone on duty) |
 | `POST` | `/api/tasks/bulk` | One task per item `{ title, items, agentId, ..., run? }`, each item as the details (at most 50) |
