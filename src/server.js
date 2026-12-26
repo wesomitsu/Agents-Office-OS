@@ -163,7 +163,16 @@ export function createApp({ store, runner, env = process.env }) {
         const task = store.task(id);
         const agent = task && store.agent(task.agentId);
         if (!agent) return null;
-        return { provider: agent.provider, model: task.model || agent.model || '', ...buildPrompt(agent, task, company()) };
+        const built = buildPrompt(agent, task, company());
+        // A rough size of what's sent (about 4 characters per token) and, with prices
+        // set, what that input costs, plus the most the answer can add under Max answer length.
+        const tokens = Math.ceil((built.system.length + built.prompt.length) / 4);
+        const estimate = {
+          tokens,
+          cost: costOf(agent, { input: tokens }),
+          maxCost: agent.maxTokens ? costOf(agent, { input: tokens, output: Number(agent.maxTokens) }) : null,
+        };
+        return { provider: agent.provider, model: task.model || agent.model || '', ...built, estimate };
       },
     ],
     ['POST', /^\/api\/tasks\/([\w-]+)\/restore$/, ([id]) => store.restoreTask(id)],

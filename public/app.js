@@ -272,7 +272,9 @@ document.addEventListener('click', async (e) => {
     if (t.id === 'add-agent') return openAgent(null);
     if (t.dataset.preview) {
       const p = await api('GET', `/api/tasks/${t.dataset.preview}/prompt`);
-      $('#prompt-meta').textContent = `Provider: ${p.provider}${p.model ? ` · model: ${p.model}` : ' · default model'}`;
+      const e = p.estimate;
+      const size = e ? ` · about ${e.tokens.toLocaleString()} tokens in${e.cost != null ? ` (≈ $${e.cost.toFixed(4)}${e.maxCost != null ? `, at most ≈ $${e.maxCost.toFixed(4)} with the answer` : ''})` : ''}` : '';
+      $('#prompt-meta').textContent = `Provider: ${p.provider}${p.model ? ` · model: ${p.model}` : ' · default model'}${size}`;
       $('#prompt-system').textContent = p.system;
       $('#prompt-task').textContent = p.prompt;
       return $('#prompt-dialog').showModal();
