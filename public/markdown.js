@@ -16,6 +16,8 @@ function bareUrl(url) {
   return { url, tail };
 }
 
+const ANGLE_URL = /&lt;(https?:\/\/(?:(?!&lt;|&gt;)\S)+)&gt;/g;
+
 const linkTo = (href, label) => `<a href="${href}" target="_blank" rel="noopener noreferrer">${label}</a>`;
 
 // __bold__ and _italic_, as some models write them. Like CommonMark, an underscore
@@ -40,6 +42,8 @@ function inline(text) {
   // Links are set aside before emphasis, so a * or ~~ in an address can't break
   // it, and the address of a [label](address) isn't linked a second time.
   s = s
+    // <https://example.com> is a link without its angle brackets.
+    .replace(ANGLE_URL, (match, url) => (/^https?:\/\/[^/?#]/.test(url) ? keep(linkTo(url, url)) : match))
     .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, (_, label, href) => keep(linkTo(href, emphasis(label))))
     .replace(BARE_URL, (match) => {
       const { url, tail } = bareUrl(match);
@@ -196,6 +200,7 @@ export function plainText(src) {
           .split(/(`[^`]+`|https?:\/\/\S+)/)
           .map((seg, i) => (i % 2 ? seg : seg.replace(STRONG_UNDERSCORE, '$1$2').replace(EM_UNDERSCORE, '$1$2')))
           .join('')
+          .replace(/<(https?:\/\/[^\s<>]+)>/g, '$1')
           .replace(/`([^`]+)`/g, '$1')
           .replace(/\*\*([^*]+)\*\*/g, '$1')
           // Struck-through text keeps its line (U+0336 on each character), so "~~$49~~ $39" doesn't read as two prices.
