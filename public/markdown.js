@@ -126,12 +126,13 @@ export function renderMarkdown(src) {
 
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
-    const fence = line.match(/^```(\w*)/);
+    // A code block is fenced with ``` or ~~~, and only the same mark closes it.
+    const fence = line.match(/^(```|~~~)/);
     if (fence) {
       flushPara();
       flushList();
       const code = [];
-      while (++i < lines.length && !lines[i].startsWith('```')) code.push(lines[i]);
+      while (++i < lines.length && !lines[i].startsWith(fence[1])) code.push(lines[i]);
       out.push(`<pre><code>${esc(code.join('\n'))}</code></pre>`);
       continue;
     }
@@ -198,8 +199,9 @@ export function plainText(src) {
     .replace(/\r\n?/g, '\n')
     .split('\n')
     .flatMap((line) => {
-      if (/^```/.test(line)) {
-        inCode = !inCode;
+      const mark = line.match(/^(```|~~~)/)?.[1];
+      if (mark && (!inCode || mark === inCode)) {
+        inCode = inCode ? false : mark;
         return [];
       }
       if (inCode) return [line];
