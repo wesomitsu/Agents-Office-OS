@@ -344,11 +344,11 @@ export function tasksCsv(store, keep = () => true) {
     if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`;
     return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
   };
-  const head = ['title', 'agent', 'role', 'status', 'priority', 'due', 'created', 'finished', 'tokens', 'details', 'result', 'error', 'cost_usd'];
+  const head = ['title', 'agent', 'role', 'status', 'priority', 'due', 'created', 'finished', 'tokens', 'details', 'result', 'error', 'cost_usd', 'tags'];
   const rows = store.tasks().filter(keep).map((t) => {
     const a = store.agent(t.agentId);
     return [t.title, a?.name ?? '', a?.role ?? '', t.status, t.priority ?? '', t.due ?? '', t.createdAt, t.finishedAt ?? '',
-      (t.usage?.input ?? 0) + (t.usage?.output ?? 0), t.details, t.output, t.error, t.usage ? costOf(a, t.usage) : ''];
+      (t.usage?.input ?? 0) + (t.usage?.output ?? 0), t.details, t.output, t.error, t.usage ? costOf(a, t.usage) : '', (t.tags ?? []).join(' ')];
   });
   return '\ufeff' + [head, ...rows].map((r) => r.map(cell).join(',')).join('\r\n') + '\r\n';
 }
