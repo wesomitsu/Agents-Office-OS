@@ -53,6 +53,9 @@ function inline(text) {
   s = s
     // <https://example.com> is a link without its angle brackets.
     .replace(ANGLE_URL, (match, url) => (/^https?:\/\/[^/?#]/.test(url) ? keep(linkTo(url, url)) : match))
+    // ![alt](address) is an image. The office only shows its own images, so it
+    // becomes a link to the picture, marked 🖼, rather than a stray "!" before a link.
+    .replace(/!\[([^\]]*)\]\((https?:\/\/[^\s)]+)\)/g, (_, alt, href) => keep(linkTo(href, `🖼 ${alt ? emphasis(alt) : 'image'}`)))
     .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, (_, label, href) => keep(linkTo(href, emphasis(label))))
     .replace(BARE_URL, (match) => {
       const { url, tail } = bareUrl(match);
@@ -215,6 +218,7 @@ export function plainText(src) {
           // Struck-through text keeps its line (U+0336 on each character), so "~~$49~~ $39" doesn't read as two prices.
           .replace(/~~(?=\S)([^~]*\S)~~/g, (_, t) => [...t].map((c) => `${c}\u0336`).join(''))
           .replace(/(^|[^*])\*([^*\s][^*]*)\*/g, '$1$2')
+          .replace(/!\[([^\]]*)\]\((https?:\/\/[^\s)]+)\)/g, (_, alt, href) => (alt ? `${alt} (${href})` : href))
           .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '$1 ($2)'), (c) => c),
       ];
     })
