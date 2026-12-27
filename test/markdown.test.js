@@ -134,3 +134,10 @@ test('shows ![images](address) as links to the picture', () => {
   assert.equal(plainText('See ![Q4 chart](https://example.com/c.png) now'), 'See Q4 chart (https://example.com/c.png) now');
   assert.equal(plainText('![](https://example.com/c.png)'), 'https://example.com/c.png');
 });
+
+test('reads ##### and ###### headings', () => {
+  assert.equal(renderMarkdown('##### Fine print'), '<h6>Fine print</h6>');
+  assert.equal(renderMarkdown('###### Notes'), '<h6>Notes</h6>');
+  assert.equal(renderMarkdown('####### Too deep'), '<p>####### Too deep</p>');
+  assert.equal(plainText('###### Notes'), 'Notes');
+});
