@@ -162,7 +162,8 @@ export function renderMarkdown(src) {
       out.push(`<blockquote>${renderMarkdown(quote.join('\n'))}</blockquote>`);
       continue;
     }
-    const heading = line.match(/^(#{1,4})\s+(.*)$/);
+    // Results sit under the card title, so # starts at h3; ##### and ###### share h6 with ####.
+    const heading = line.match(/^(#{1,6})\s+(.*)$/);
     const bullet = line.match(/^\s*[-*]\s+(.*)$/);
     const numbered = line.match(/^\s*(\d{1,9})[.)]\s+(.*)$/);
     if (heading) {
@@ -204,7 +205,7 @@ export function plainText(src) {
       if (inCode) return [line];
       return [
         unhide(hideOutsideCode(line)
-          .replace(/^#{1,4}\s+/, '')
+          .replace(/^#{1,6}\s+/, '')
           .replace(/^\s*>\s?/, '')
           .replace(/^(\s*)\*(\s+)/, '$1-$2')
           .replace(/^(\s*)[-*]\s+\[([ xX])\]\s+/, (_, pad, c) => `${pad}${c === ' ' ? '☐' : '☑'} `)
