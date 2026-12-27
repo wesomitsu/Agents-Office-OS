@@ -141,3 +141,9 @@ test('reads ##### and ###### headings', () => {
   assert.equal(renderMarkdown('####### Too deep'), '<p>####### Too deep</p>');
   assert.equal(plainText('###### Notes'), 'Notes');
 });
+
+test('reads ~~~ fenced code blocks', () => {
+  assert.equal(renderMarkdown('~~~html\n<b>hi</b>\n```\n~~~\nafter'), '<pre><code>&lt;b&gt;hi&lt;/b&gt;\n```</code></pre>\n<p>after</p>');
+  assert.equal(plainText('~~~\n**kept**\n```\n~~~\n**bold**'), '**kept**\n```\nbold');
+  assert.equal(plainText('```\n~~~\n```'), '~~~');
+});
