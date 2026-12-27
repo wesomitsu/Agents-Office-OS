@@ -125,3 +125,12 @@ test('shows backslash-escaped marks as themselves', () => {
   assert.equal(plainText('5 \\* 3 and \\*\\*not bold\\*\\* in `a\\*b`'), '5 * 3 and **not bold** in a\\*b');
   assert.equal(plainText('| a \\| b |'), '| a \\| b |');
 });
+
+test('shows ![images](address) as links to the picture', () => {
+  const link = (label) => `<a href="https://example.com/c.png" target="_blank" rel="noopener noreferrer">${label}</a>`;
+  assert.equal(renderMarkdown('See ![Q4 *chart*](https://example.com/c.png) now'), `<p>See ${link('🖼 Q4 <em>chart</em>')} now</p>`);
+  assert.equal(renderMarkdown('![](https://example.com/c.png)'), `<p>${link('🖼 image')}</p>`);
+  assert.equal(renderMarkdown('[not an image](https://example.com/c.png)'), `<p>${link('not an image')}</p>`);
+  assert.equal(plainText('See ![Q4 chart](https://example.com/c.png) now'), 'See Q4 chart (https://example.com/c.png) now');
+  assert.equal(plainText('![](https://example.com/c.png)'), 'https://example.com/c.png');
+});
