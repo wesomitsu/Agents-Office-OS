@@ -187,6 +187,11 @@ export function renderMarkdown(src) {
     } else if (!line.trim()) {
       flushPara();
       flushList();
+    } else if (para.length === 1 && /^ {0,3}=+\s*$/.test(line)) {
+      // "Title" underlined with ===== is a top heading (a setext heading); "---"
+      // under text stays a divider, as agents use it between sections.
+      out.push(`<h3>${inline(para[0])}</h3>`);
+      para = [];
     } else {
       flushList();
       para.push(line);
@@ -204,13 +209,15 @@ export function plainText(src) {
   return String(src ?? '')
     .replace(/\r\n?/g, '\n')
     .split('\n')
-    .flatMap((line) => {
+    .flatMap((line, i, all) => {
       const mark = line.match(/^(```|~~~)/)?.[1];
       if (mark && (!inCode || mark === inCode)) {
         inCode = inCode ? false : mark;
         return [];
       }
       if (inCode) return [line];
+      // The ===== under a heading goes, as the # of a heading does.
+      if (/^ {0,3}=+\s*$/.test(line) && all[i - 1]?.trim() && !all[i - 2]?.trim()) return [];
       return [
         unhide(hideOutsideCode(line)
           .replace(/^#{1,6}\s+/, '')

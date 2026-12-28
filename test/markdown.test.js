@@ -162,3 +162,12 @@ test('links bare email addresses with mailto:', () => {
   assert.equal(renderMarkdown('https://x.com/a@b.com `a@b.com`'), '<p><a href="https://x.com/a@b.com" target="_blank" rel="noopener noreferrer">https://x.com/a@b.com</a> <code>a@b.com</code></p>');
   assert.ok(!renderMarkdown('"x@y.com"onclick=1').includes('onclick=1"'));
 });
+
+test('reads a line underlined with === as a top heading', () => {
+  assert.equal(renderMarkdown('Launch **plan**\n=====\nBody'), '<h3>Launch <strong>plan</strong></h3>\n<p>Body</p>');
+  // Only a single line of text above, and --- stays a divider.
+  assert.equal(renderMarkdown('a\nb\n==='), '<p>a<br>b<br>===</p>');
+  assert.equal(renderMarkdown('Intro\n---'), '<p>Intro</p>\n<hr>');
+  assert.equal(plainText('Launch plan\n=====\nBody'), 'Launch plan\nBody');
+  assert.equal(renderMarkdown('==='), '<p>===</p>');
+});
