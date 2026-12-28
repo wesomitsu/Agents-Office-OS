@@ -165,7 +165,8 @@ export function renderMarkdown(src) {
     }
     // Results sit under the card title, so # starts at h3; ##### and ###### share h6 with ####.
     const heading = line.match(/^(#{1,6})\s+(.*)$/);
-    const bullet = line.match(/^\s*[-*]\s+(.*)$/);
+    // Bullets start with -, * or +, as in CommonMark.
+    const bullet = line.match(/^\s*[-*+]\s+(.*)$/);
     const numbered = line.match(/^\s*(\d{1,9})[.)]\s+(.*)$/);
     if (heading) {
       flushPara();
@@ -209,8 +210,8 @@ export function plainText(src) {
         unhide(hideOutsideCode(line)
           .replace(/^#{1,6}\s+/, '')
           .replace(/^\s*>\s?/, '')
-          .replace(/^(\s*)\*(\s+)/, '$1-$2')
-          .replace(/^(\s*)[-*]\s+\[([ xX])\]\s+/, (_, pad, c) => `${pad}${c === ' ' ? '☐' : '☑'} `)
+          .replace(/^(\s*)[*+](\s+)/, '$1-$2')
+          .replace(/^(\s*)[-*+]\s+\[([ xX])\]\s+/, (_, pad, c) => `${pad}${c === ' ' ? '☐' : '☑'} `)
           // Underscores in code and addresses (`__init__`, https://x.com/_a_) are kept.
           .split(/(`[^`]+`|https?:\/\/\S+)/)
           .map((seg, i) => (i % 2 ? seg : seg.replace(STRONG_UNDERSCORE, '$1$2').replace(EM_UNDERSCORE, '$1$2')))
