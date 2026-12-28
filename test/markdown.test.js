@@ -147,3 +147,9 @@ test('reads ~~~ fenced code blocks', () => {
   assert.equal(plainText('~~~\n**kept**\n```\n~~~\n**bold**'), '**kept**\n```\nbold');
   assert.equal(plainText('```\n~~~\n```'), '~~~');
 });
+
+test('reads + bullets like - and *', () => {
+  assert.equal(renderMarkdown('+ one\n+ [x] two\n  + three'), '<ul><li>one</li><li class="check done">☑ two<ul><li>three</li></ul></li></ul>');
+  assert.equal(plainText('+ one\n+ [ ] two'), '- one\n☐ two');
+  assert.equal(renderMarkdown('1 + 2 = 3'), '<p>1 + 2 = 3</p>');
+});
