@@ -27,6 +27,10 @@ const hideOutsideCode = (s) => s.split(/(`[^`]+`)/).map((seg, i) => (i % 2 ? seg
 
 const ANGLE_URL = /&lt;(https?:\/\/(?:(?!&lt;|&gt;)\S)+)&gt;/g;
 
+// A bare email address (support@example.com) becomes a mailto: link, so a support
+// reply or outreach draft can be answered in one click.
+const EMAIL = /(^|[^\p{L}\p{N}._%+\-/@:])([\p{L}\p{N}._%+-]+@[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?)*\.[A-Za-z]{2,})(?![\p{L}\p{N}_@-]|\.[\p{L}\p{N}])/gu;
+
 const linkTo = (href, label) => `<a href="${href}" target="_blank" rel="noopener noreferrer">${label}</a>`;
 
 // __bold__ and _italic_, as some models write them. Like CommonMark, an underscore
@@ -60,7 +64,8 @@ function inline(text) {
     .replace(BARE_URL, (match) => {
       const { url, tail } = bareUrl(match);
       return /^https?:\/\/[^/?#]/.test(url) ? keep(linkTo(url, url)) + tail : match;
-    });
+    })
+    .replace(EMAIL, (_, pre, addr) => pre + keep(`<a href="mailto:${addr}">${addr}</a>`));
   s = emphasis(s).replace(/\u0001(\d+)\u0001/g, (_, i) => links[i]);
   return unhide(s.replace(/\u0000(\d+)\u0000/g, (_, i) => `<code>${codes[i]}</code>`));
 }

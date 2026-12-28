@@ -153,3 +153,12 @@ test('reads + bullets like - and *', () => {
   assert.equal(plainText('+ one\n+ [ ] two'), '- one\n☐ two');
   assert.equal(renderMarkdown('1 + 2 = 3'), '<p>1 + 2 = 3</p>');
 });
+
+test('links bare email addresses with mailto:', () => {
+  assert.equal(renderMarkdown('Write to jo.smith+help@example.co.uk.'), '<p>Write to <a href="mailto:jo.smith+help@example.co.uk">jo.smith+help@example.co.uk</a>.</p>');
+  assert.equal(renderMarkdown('**sales_team@example.com**'), '<p><strong><a href="mailto:sales_team@example.com">sales_team@example.com</a></strong></p>');
+  // Not an address: a handle, a version pin, an address inside a link or code.
+  assert.equal(renderMarkdown('@team and pkg@1.2'), '<p>@team and pkg@1.2</p>');
+  assert.equal(renderMarkdown('https://x.com/a@b.com `a@b.com`'), '<p><a href="https://x.com/a@b.com" target="_blank" rel="noopener noreferrer">https://x.com/a@b.com</a> <code>a@b.com</code></p>');
+  assert.ok(!renderMarkdown('"x@y.com"onclick=1').includes('onclick=1"'));
+});
