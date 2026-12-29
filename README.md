@@ -189,7 +189,7 @@ work for.
 | `GET` | `/api/health` | `{ ok: true }` for Docker and uptime monitors (no login needed) |
 | `GET` | `/api/office` | Agents, tasks, provider status and estimated total `spend` (`null` until an agent has prices) |
 | `POST` | `/api/tasks` | Create a task `{ title, details, agentId, priority, due, repeat, until, autoStart, then }` (`high`/`normal`/`low`, due as `YYYY-MM-DD`, repeat `daily`/`weekdays`/`weekly`/`monthly`, `until` as `YYYY-MM-DD` is the last day a repeat may be due, `autoStart: true` starts it on its due date, `then` is the agent id that gets the result when it's done, `run: true` starts it right away) |
-| `GET` | `/api/tasks` | `{ tasks }`: every task, newest first, with `waiting` and `cost`; filter with `?status=done`, `?agentId=<id>`, `?tag=launch` and `?q=pricing` (text in the title, details, result or `#tags`, like the board's search) |
+| `GET` | `/api/tasks` | `{ tasks }`: every task, newest first, with `waiting` and `cost`; filter with `?status=done`, `?agentId=<id>`, `?priority=high`, `?tag=launch` and `?q=pricing` (text in the title, details, result or `#tags`, like the board's search) |
 | `GET` | `/api/tasks/:id` | One task: its `status` (`todo`/`working`/`done`/`failed`), `output`, `error`, `waiting` (queued for a free slot) and estimated `cost`; poll it after creating a task from a script, or add `?wait=60` to get the answer once the task stops running (up to 60 seconds) |
 | `POST` | `/api/tasks/:id/run` | Start (or redo) a task |
 | `POST` | `/api/tasks/:id/stop` | Stop a running or queued task (it fails with "Stopped") |
@@ -204,7 +204,7 @@ work for.
 | `POST` | `/api/tasks/start-all` | Start every waiting task `{ agentId? }` (off-duty agents are skipped) |
 | `POST` | `/api/tasks/stop-all` | Stop every running or queued task `{ agentId? }`, returns `{ stopped }` |
 | `POST` | `/api/tasks/clear-done` | Delete finished tasks `{ agentId? }` |
-| `GET` | `/api/tasks.csv` | Download every task as a spreadsheet; narrow it with `?status=`, `?agentId=`, `?tag=` and `?q=` like `/api/tasks` |
+| `GET` | `/api/tasks.csv` | Download every task as a spreadsheet; narrow it with `?status=`, `?agentId=`, `?priority=`, `?tag=` and `?q=` like `/api/tasks` |
 | `GET` | `/api/results.md` | Download every finished result, newest first, as one Markdown file; narrow it with `?agentId=`, `?tag=` and `?q=` like `/api/tasks` |
 | `PUT` | `/api/company` | Save the company profile `{ name, about, brief }` |
 | `GET`/`POST` | `/api/export`, `/api/import` | Save or load the team `{ agents }` |
