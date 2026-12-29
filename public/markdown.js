@@ -115,6 +115,13 @@ function lists(items, from = 0, to = items.length) {
   return html;
 }
 
+// One line of a diff, marked as added, removed or a hunk header (@@ -1,3 +1,4 @@).
+// The "+++ b/file" and "--- a/file" headers are left plain. The text itself is unchanged.
+function diffLine(line) {
+  const kind = /^(\+\+\+|---)( |$)/.test(line) ? '' : line.startsWith('+') ? 'add' : line.startsWith('-') ? 'del' : line.startsWith('@@') ? 'hunk' : '';
+  return kind ? `<span class="diff-${kind}">${esc(line)}</span>` : esc(line);
+}
+
 export function renderMarkdown(src) {
   const out = [];
   const lines = String(src ?? '').replace(/\r\n?/g, '\n').split('\n');
@@ -138,7 +145,9 @@ export function renderMarkdown(src) {
       flushList();
       const code = [];
       while (++i < lines.length && !lines[i].startsWith(fence[1])) code.push(lines[i]);
-      out.push(`<pre><code>${esc(code.join('\n'))}</code></pre>`);
+      // A ```diff (or ```patch) block, like a bug fix, colours added and removed lines.
+      const lang = line.slice(3).trim().split(/\s/)[0].toLowerCase();
+      out.push(`<pre><code>${lang === 'diff' || lang === 'patch' ? code.map(diffLine).join('\n') : esc(code.join('\n'))}</code></pre>`);
       continue;
     }
     if (line.includes('|') && i + 1 < lines.length && isDivider(lines[i + 1]) && cells(line).length === cells(lines[i + 1]).length) {

@@ -171,3 +171,13 @@ test('reads a line underlined with === as a top heading', () => {
   assert.equal(plainText('Launch plan\n=====\nBody'), 'Launch plan\nBody');
   assert.equal(renderMarkdown('==='), '<p>===</p>');
 });
+
+test('colours added and removed lines in a diff block', () => {
+  assert.equal(
+    renderMarkdown('```diff\n--- a/app.js\n+++ b/app.js\n@@ -1,2 +1,2 @@\n-if (a < b)\n+if (a <= b)\n keep\n```'),
+    '<pre><code>--- a/app.js\n+++ b/app.js\n<span class="diff-hunk">@@ -1,2 +1,2 @@</span>\n<span class="diff-del">-if (a &lt; b)</span>\n<span class="diff-add">+if (a &lt;= b)</span>\n keep</code></pre>',
+  );
+  assert.equal(renderMarkdown('~~~patch\n+x\n~~~'), '<pre><code><span class="diff-add">+x</span></code></pre>');
+  // Other code keeps + and - lines plain.
+  assert.equal(renderMarkdown('```\n+x\n```'), '<pre><code>+x</code></pre>');
+});
