@@ -353,13 +353,14 @@ export function tasksCsv(store, keep = () => true) {
   return '\ufeff' + [head, ...rows].map((r) => r.map(cell).join(',')).join('\r\n') + '\r\n';
 }
 
-// The exports' filters, like the board's: ?status=, ?agentId=, ?tag= and ?q= (text in the title, details, result or #tags, like the board's search).
+// The exports' filters, like the board's: ?status=, ?agentId=, ?priority=, ?tag= and ?q= (text in the title, details, result or #tags, like the board's search).
 function taskFilter(url) {
   const q = Object.fromEntries(url.searchParams);
   const text = q.q?.toLowerCase();
   return (t) =>
     (!q.status || t.status === q.status) &&
     (!q.agentId || t.agentId === q.agentId) &&
+    (!q.priority || (t.priority || 'normal') === q.priority.toLowerCase()) &&
     (!q.tag || t.tags?.includes(q.tag.toLowerCase())) &&
     (!text || `${t.title}\n${t.details}\n${t.output ?? ''}\n${(t.tags ?? []).map((x) => `#${x}`).join(' ')}`.toLowerCase().includes(text));
 }
