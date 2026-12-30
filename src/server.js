@@ -353,11 +353,20 @@ export function tasksCsv(store, keep = () => true) {
   return '\ufeff' + [head, ...rows].map((r) => r.map(cell).join(',')).join('\r\n') + '\r\n';
 }
 
-// The exports' filters, like the board's: ?status=, ?agentId=, ?priority=, ?tag= and ?q= (text in the title, details, result or #tags, like the board's search).
+// ?due=overdue (waiting or working past its due date, as the board flags it),
+// ?due=today, or ?due=YYYY-MM-DD. Dates are the office computer's local date, like the board's.
+function dueMatches(t, due, today = new Date().toLocaleDateString('en-CA')) {
+  const want = due.toLowerCase();
+  if (want === 'overdue') return Boolean(t.due) && t.due < today && (t.status === 'todo' || t.status === 'working');
+  return t.due === (want === 'today' ? today : want);
+}
+
+// The exports' filters, like the board's: ?status=, ?agentId=, ?priority=, ?tag=, ?due= and ?q= (text in the title, details, result or #tags, like the board's search).
 function taskFilter(url) {
   const q = Object.fromEntries(url.searchParams);
   const text = q.q?.toLowerCase();
   return (t) =>
+    (!q.due || dueMatches(t, q.due)) &&
     (!q.status || t.status === q.status) &&
     (!q.agentId || t.agentId === q.agentId) &&
     (!q.priority || (t.priority || 'normal') === q.priority.toLowerCase()) &&

@@ -469,6 +469,25 @@ test('GET /api/tasks/:id?wait= answers once the task has finished', async () => 
   }
 });
 
+test('GET /api/tasks?due= finds overdue tasks and tasks due on a day', async () => {
+  await withServer(async (api) => {
+    const { data: office } = await api('GET', '/api/office');
+    const agentId = office.agents[0].id;
+    const day = (offset) => { const d = new Date(); d.setDate(d.getDate() + offset); return d.toLocaleDateString('en-CA'); };
+    await api('POST', '/api/tasks', { title: 'Late', agentId, due: day(-2) });
+    await api('POST', '/api/tasks', { title: 'Now', agentId, due: day(0) });
+    await api('POST', '/api/tasks', { title: 'Later', agentId, due: day(5) });
+    await api('POST', '/api/tasks', { title: 'Undated', agentId });
+    const { data: old } = await api('POST', '/api/tasks', { title: 'Late but done', agentId, due: day(-1) });
+    await api('GET', `/api/tasks/${(await api('POST', `/api/tasks/${old.id}/run`)).data.id}?wait=5`);
+    const titles = async (q) => (await api('GET', `/api/tasks?due=${q}`)).data.tasks.map((t) => t.title);
+    assert.deepEqual(await titles('overdue'), ['Late']);
+    assert.deepEqual(await titles('Today'), ['Now']);
+    assert.deepEqual(await titles(day(5)), ['Later']);
+    assert.deepEqual(await titles('2001-01-01'), []);
+  });
+});
+
 test('GET /api/tasks lists tasks with filters', async () => {
   await withServer(async (api) => {
     const { data: office } = await api('GET', '/api/office');
