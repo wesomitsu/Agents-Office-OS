@@ -488,6 +488,22 @@ test('GET /api/tasks?due= finds overdue tasks and tasks due on a day', async () 
   });
 });
 
+test('GET /api/tasks?since=&until= keep tasks created in a date range', async () => {
+  await withServer(async (api) => {
+    const { data: office } = await api('GET', '/api/office');
+    await api('POST', '/api/tasks', { title: 'Fresh', agentId: office.agents[0].id });
+    const day = (offset) => { const d = new Date(); d.setDate(d.getDate() + offset); return d.toLocaleDateString('en-CA'); };
+    const titles = async (q) => (await api('GET', `/api/tasks?${q}`)).data.tasks.map((t) => t.title);
+    assert.deepEqual(await titles(`since=${day(0)}`), ['Fresh']);
+    assert.deepEqual(await titles(`since=${day(-7)}&until=${day(0)}`), ['Fresh']);
+    assert.deepEqual(await titles(`since=${day(1)}`), []);
+    assert.deepEqual(await titles(`until=${day(-1)}`), []);
+    const bad = await api('GET', '/api/tasks?since=last-week');
+    assert.equal(bad.status, 400);
+    assert.match(bad.data.error, /since must be a date/);
+  });
+});
+
 test('GET /api/tasks lists tasks with filters', async () => {
   await withServer(async (api) => {
     const { data: office } = await api('GET', '/api/office');
