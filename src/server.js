@@ -361,11 +361,22 @@ function dueMatches(t, due, today = new Date().toLocaleDateString('en-CA')) {
   return t.due === (want === 'today' ? today : want);
 }
 
-// The exports' filters, like the board's: ?status=, ?agentId=, ?priority=, ?tag=, ?due= and ?q= (text in the title, details, result or #tags, like the board's search).
+// ?since=YYYY-MM-DD and ?until=YYYY-MM-DD keep tasks created on or after / on or
+// before that day (the office computer's local date), e.g. a week's work for a report.
+function createdWithin(t, since, until) {
+  const day = new Date(t.createdAt).toLocaleDateString('en-CA');
+  return (!since || day >= since) && (!until || day <= until);
+}
+
+// The exports' filters, like the board's: ?status=, ?agentId=, ?priority=, ?tag=, ?due=, ?since=, ?until= and ?q= (text in the title, details, result or #tags, like the board's search).
 function taskFilter(url) {
   const q = Object.fromEntries(url.searchParams);
+  for (const key of ['since', 'until']) {
+    if (q[key] && !/^\d{4}-\d{2}-\d{2}$/.test(q[key])) throw new Error(`${key} must be a date like 2025-06-30`);
+  }
   const text = q.q?.toLowerCase();
   return (t) =>
+    createdWithin(t, q.since, q.until) &&
     (!q.due || dueMatches(t, q.due)) &&
     (!q.status || t.status === q.status) &&
     (!q.agentId || t.agentId === q.agentId) &&
