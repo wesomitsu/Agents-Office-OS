@@ -76,10 +76,14 @@ export function createApp({ store, runner, env = process.env }) {
       /^\/api\/tasks$/,
       (_, __, url) => {
         // Tasks for scripts, newest first, filtered like the board (see taskFilter).
+        // ?limit=N keeps only the N newest matches, e.g. a dashboard's last 10 results.
+        const limit = url.searchParams.get('limit');
+        if (limit !== null && !/^[1-9]\d*$/.test(limit)) throw new Error('limit must be a whole number above 0');
         const waiting = runner.waitingIds?.() ?? [];
         const tasks = store
           .tasks()
           .filter(taskFilter(url))
+          .slice(0, limit === null ? undefined : Number(limit))
           .map((t) => ({ ...t, waiting: waiting.includes(t.id), cost: t.usage ? costOf(store.agent(t.agentId), t.usage) : null }));
         return { tasks };
       },
