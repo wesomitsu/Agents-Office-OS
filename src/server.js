@@ -101,6 +101,17 @@ export function createApp({ store, runner, env = process.env }) {
         return { ...task, waiting: runner.waitingIds?.().includes(id) ?? false, cost: task.usage ? costOf(store.agent(task.agentId), task.usage) : null };
       },
     ],
+    [
+      'GET',
+      /^\/api\/tasks\/([\w-]+)\/output\.md$/,
+      ([id]) => {
+        // Just one task's result as a Markdown file, e.g. `curl ... > post.md` in a script.
+        const task = store.task(id);
+        if (!task) return null;
+        if (!task.output) throw new Error('this task has no result yet');
+        return { raw: task.output.trim() + '\n', type: 'text/markdown; charset=utf-8', filename: `${id}.md` };
+      },
+    ],
     ['PATCH', /^\/api\/tasks\/([\w-]+)$/, ([id], body) => store.updateTask(id, body)],
     [
       'POST',
