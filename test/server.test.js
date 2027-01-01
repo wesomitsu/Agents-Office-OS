@@ -668,3 +668,15 @@ test('gzips large responses for clients that accept it', async () => {
     assert.match(gunzipSync(page.body).toString(), /addEventListener/);
   });
 });
+
+test('GET /api/tasks?limit= keeps only the newest matches', async () => {
+  await withServer(async (api) => {
+    for (const title of ['One', 'Two', 'Three']) await api('POST', '/api/tasks', { title, agentId: 'support' });
+    const all = (await api('GET', '/api/tasks')).data.tasks.map((t) => t.title);
+    assert.equal(all.length, 3);
+    assert.deepEqual((await api('GET', '/api/tasks?limit=2')).data.tasks.map((t) => t.title), all.slice(0, 2));
+    assert.equal((await api('GET', '/api/tasks?limit=10')).data.tasks.length, 3);
+    assert.deepEqual((await api('GET', '/api/tasks?limit=1&q=one')).data.tasks.map((t) => t.title), ['One']);
+    for (const bad of ['0', '-1', 'two', '1.5']) assert.equal((await api('GET', `/api/tasks?limit=${bad}`)).status, 400);
+  });
+});
