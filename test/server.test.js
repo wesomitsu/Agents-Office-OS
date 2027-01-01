@@ -680,3 +680,18 @@ test('GET /api/tasks?limit= keeps only the newest matches', async () => {
     for (const bad of ['0', '-1', 'two', '1.5']) assert.equal((await api('GET', `/api/tasks?limit=${bad}`)).status, 400);
   });
 });
+
+test('downloads one task result as Markdown', async () => {
+  await withServer(async (api, base) => {
+    const t = (await api('POST', '/api/tasks', { title: 'Post', agentId: 'social' })).data;
+    assert.equal((await api('GET', `/api/tasks/${t.id}/output.md`)).status, 400);
+    assert.equal((await api('GET', '/api/tasks/nope/output.md')).status, 404);
+    await api('POST', `/api/tasks/${t.id}/run`);
+    await api('GET', `/api/tasks/${t.id}?wait=5`);
+    const res = await fetch(`${base}/api/tasks/${t.id}/output.md`);
+    assert.equal(res.status, 200);
+    assert.match(res.headers.get('content-type'), /text\/markdown/);
+    assert.match(res.headers.get('content-disposition'), new RegExp(`${t.id}\\.md`));
+    assert.equal(await res.text(), 'All done\n');
+  });
+});

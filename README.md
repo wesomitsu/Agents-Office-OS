@@ -191,6 +191,7 @@ work for.
 | `POST` | `/api/tasks` | Create a task `{ title, details, agentId, priority, due, repeat, until, autoStart, then }` (`high`/`normal`/`low`, due as `YYYY-MM-DD`, repeat `daily`/`weekdays`/`weekly`/`monthly`, `until` as `YYYY-MM-DD` is the last day a repeat may be due, `autoStart: true` starts it on its due date, `then` is the agent id that gets the result when it's done, `run: true` starts it right away) |
 | `GET` | `/api/tasks` | `{ tasks }`: every task, newest first, with `waiting` and `cost`; filter with `?status=done`, `?agentId=<id>`, `?priority=high`, `?tag=launch`, `?due=overdue` (waiting or working past its due date), `?due=today` or `?due=2025-06-30`, `?since=2025-06-01` and `?until=2025-06-30` (created on or between those days), and `?q=pricing` (text in the title, details, result or `#tags`, like the board's search); `?limit=10` keeps only the 10 newest matches |
 | `GET` | `/api/tasks/:id` | One task: its `status` (`todo`/`working`/`done`/`failed`), `output`, `error`, `waiting` (queued for a free slot) and estimated `cost`; poll it after creating a task from a script, or add `?wait=60` to get the answer once the task stops running (up to 60 seconds) |
+| `GET` | `/api/tasks/:id/output.md` | Just that task's result as a Markdown file (`400` until it has one) |
 | `POST` | `/api/tasks/:id/run` | Start (or redo) a task |
 | `POST` | `/api/tasks/:id/stop` | Stop a running or queued task (it fails with "Stopped") |
 | `POST` | `/api/tasks/:id/handoff` | Pass a finished result to another agent `{ agentId, note, run }` |
