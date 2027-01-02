@@ -1,7 +1,7 @@
 import { createServer } from 'node:http';
 import { isIP } from 'node:net';
 import { readFile } from 'node:fs/promises';
-import { timingSafeEqual } from 'node:crypto';
+import { createHash, timingSafeEqual } from 'node:crypto';
 import { gzipSync } from 'node:zlib';
 import { extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -437,9 +437,21 @@ function send(res, status, data) {
 
 // The board asks for the whole office every 2 seconds, results included, so
 // gzip bodies over 1 KB when the browser accepts it (often 5-10x smaller).
+// Answers over 1 KB also carry an ETag, so when nothing changed between two
+// refreshes the browser revalidates and gets an empty 304 instead of the body.
 function reply(res, status, headers, body) {
   const accepts = /\bgzip\b/i.test(res.req?.headers?.['accept-encoding'] ?? '');
   const size = Buffer.byteLength(body);
+  if (status === 200 && size > 1024 && ['GET', 'HEAD'].includes(res.req?.method)) {
+    // Weak, because the gzipped and plain bodies carry the same tag.
+    const etag = `W/"${createHash('sha1').update(body).digest('base64url')}"`;
+    headers = { ...headers, ETag: etag };
+    const match = String(res.req.headers['if-none-match'] ?? '').split(',').map((t) => t.trim().replace(/^W\//, ''));
+    if (match.includes(etag.slice(2)) || match.includes('*')) {
+      res.writeHead(304, { ETag: etag, Vary: 'Accept-Encoding' });
+      return res.end();
+    }
+  }
   if (accepts && size > 1024) {
     res.writeHead(status, { ...headers, 'Content-Encoding': 'gzip', Vary: 'Accept-Encoding' });
     return res.end(gzipSync(body));
