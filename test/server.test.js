@@ -695,3 +695,24 @@ test('downloads one task result as Markdown', async () => {
     assert.equal(await res.text(), 'All done\n');
   });
 });
+
+test('large answers carry an ETag and an unchanged one gets an empty 304', async () => {
+  await withServer(async (api, base) => {
+    const first = await fetch(`${base}/api/office`);
+    const etag = first.headers.get('etag');
+    assert.match(etag, /^W\/"[\w-]+"$/);
+    await first.text();
+    const same = await fetch(`${base}/api/office`, { headers: { 'if-none-match': etag } });
+    assert.equal(same.status, 304);
+    assert.equal(same.headers.get('etag'), etag);
+    assert.equal(await same.text(), '');
+    // A change in the office makes a new tag, so the board gets the new body.
+    await api('POST', '/api/tasks', { title: 'Fresh', agentId: 'support' });
+    const changed = await fetch(`${base}/api/office`, { headers: { 'if-none-match': etag } });
+    assert.equal(changed.status, 200);
+    assert.notEqual(changed.headers.get('etag'), etag);
+    assert.equal((await changed.json()).tasks[0].title, 'Fresh');
+    // Small answers aren't tagged.
+    assert.equal((await fetch(`${base}/api/health`)).headers.get('etag'), null);
+  });
+});
